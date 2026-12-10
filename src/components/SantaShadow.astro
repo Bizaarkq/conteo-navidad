@@ -29,14 +29,19 @@ import { asset } from "../lib/asset.js";
 
       flight.hidden = false;
       flight.style.top = `${top}px`;
-      await flight.animate(
-        [
-          { transform: `translate(${from}px, 30px) scaleX(${facing})` },
-          { transform: `translate(${(from + to) / 2}px, -10px) scaleX(${facing})`, offset: 0.5 },
-          { transform: `translate(${to}px, -50px) scaleX(${facing})` },
-        ],
-        { duration, easing: "linear" },
-      ).finished;
+      // A wavy path: it dips and climbs a couple of times, tilting with each swoop.
+      const steps = 12;
+      const waves = between([1.5, 2.5]);
+      const amplitude = between([30, 55]);
+      const keyframes = Array.from({ length: steps + 1 }, (_, i) => {
+        const t = i / steps;
+        const x = from + (to - from) * t;
+        const y = 30 - 90 * t + amplitude * Math.sin(t * waves * Math.PI * 2);
+        const slope = Math.cos(t * waves * Math.PI * 2);
+        const tilt = -slope * 7 * facing;
+        return { transform: `translate(${x}px, ${y}px) rotate(${tilt}deg) scaleX(${facing})` };
+      });
+      await flight.animate(keyframes, { duration, easing: "linear" }).finished;
       flight.hidden = true;
     }
     setTimeout(pass, between(GAP_MS));
