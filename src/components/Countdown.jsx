@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { getCountdown } from "../lib/countdown.js";
-import { getPunchline } from "../lib/share.js";
 
 const pad = (value) => String(value).padStart(2, "0");
 const unit = (value, singular, plural) => (value === 1 ? singular : plural);
@@ -21,7 +20,6 @@ export const Countdown = () => {
             <div id="countdown-container">
                 <div className="phrase phrase-top">¡Feliz</div>
                 <div className="hero-number">Navidad!</div>
-                <p className="punchline">{getPunchline(countdown)}</p>
             </div>
         );
     }
@@ -54,7 +52,6 @@ export const Countdown = () => {
                 ))}
             </div>
             <div className="phrase phrase-bottom">para Navidad</div>
-            <p className="punchline">{getPunchline(countdown)}</p>
         </div>
     );
 };
