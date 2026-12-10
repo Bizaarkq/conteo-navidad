@@ -20,8 +20,12 @@ const playlists = parsePlaylistIds(songsRaw);
         <p id="yt-title" class="yt-title">Abriendo el regalo...</p>
         <p id="yt-artist" class="yt-artist"></p>
         <div id="yt-controls" class="yt-controls">
-          <button id="next-song" class="pill-button" type="button" aria-label="Siguiente canción">⏭ Otra</button>
-          <button id="close-song" class="pill-button" type="button" aria-label="Cerrar reproductor">✕</button>
+          <button id="next-song" class="icon-button" type="button" aria-label="Siguiente canción">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9.5-6.5z" fill="currentColor" /><path d="M18 5.5v13" /></svg>
+          </button>
+          <button id="close-song" class="icon-button icon-button-quiet" type="button" aria-label="Cerrar reproductor">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+          </button>
         </div>
       </div>
     </div>
