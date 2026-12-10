@@ -193,6 +193,40 @@ html.shovel * {
     grab;
 }
 
+/* Santa's sleigh shadow crossing the sky behind the page */
+.santa-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.santa-flight {
+  position: absolute;
+  left: 0;
+  width: min(95vw, 640px);
+  will-change: transform;
+}
+
+.santa-flight[hidden] {
+  display: none;
+}
+
+.santa-shadow {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0.9;
+  filter: blur(0.8px) drop-shadow(0 0 8px rgba(0, 0, 0, 0.5));
+  animation: santa-bob 1.6s ease-in-out infinite;
+}
+
+@keyframes santa-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-10px) rotate(1deg); }
+}
+
 /* Dancing gifs */
 #dancing-gifs-container {
   position: fixed;
