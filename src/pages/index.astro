@@ -6,13 +6,19 @@ import Layout from "../layouts/Layout.astro";
 import Snow from "../layouts/Snow.astro";
 import DancingGif from "../components/DancingGif.astro";
 import Music from "../components/Music.astro";
+import ShareButton from "../components/ShareButton.astro";
+import Toast from "../components/Toast.astro";
 ---
 
 <Layout>
   <Snow />
   <DancingGif />
-  <div id="main-container">
+  <main id="main-container">
     <Countdown client:load />
+  </main>
+  <nav class="action-bar" aria-label="Acciones">
     <Music />
-  </div>
+    <ShareButton />
+  </nav>
+  <Toast />
 </Layout>

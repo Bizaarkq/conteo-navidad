@@ -1,3 +1,31 @@
+# Christmas Countdown
+
+Satirical countdown to Christmas built with Astro.
+
+## Songs
+
+The vinyl button plays a random YouTube video from `src/data/songs.txt`.
+Add one video per line, either the full link or just the 11-character id:
+
+```text
+https://www.youtube.com/watch?v=VIDEO_ID
+https://youtu.be/VIDEO_ID
+VIDEO_ID
+```
+
+Blank lines and lines starting with `#` are ignored. When the file has no valid songs, the player is hidden.
+The YouTube player is only downloaded after the first click on the vinyl.
+
+## Tests
+
+```sh
+npm test
+```
+
+Runs the unit tests in `src/lib/*.test.js` with Node's built-in test runner.
+
+---
+
 # Astro Starter Kit: Basics
 
 ```sh

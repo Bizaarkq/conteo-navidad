@@ -1,38 +1,12 @@
 import { useState, useEffect } from "react";
+import { getCountdown } from "../lib/countdown.js";
 
 export const Countdown = () => {
-    // Function to calculate the time remaining until Christmas
-    const calculateCountdown = () => {
-        const currentYear = new Date().getFullYear();
-        const christmasDate = new Date(`December 25, ${currentYear} 00:00:00`);
-        const currentDate = new Date();
-        const difference = christmasDate - currentDate;
-
-        // Calculate days, hours, minutes, and seconds remaining
-        if (difference > 0) {
-            return {
-                days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-                hours: Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-                minutes: Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)),
-                seconds: Math.floor((difference % (1000 * 60)) / 1000),
-                isChristmas: false,
-            };
-        } else {
-            return {
-                days: 0,
-                hours: 0,
-                minutes: 0,
-                seconds: 0,
-                isChristmas: true,
-            };
-        }
-    }
-
-    const [countdown, setCountdown] = useState(calculateCountdown());
+    const [countdown, setCountdown] = useState(getCountdown());
 
     useEffect(() => {
         const timer = setInterval(() => {
-            setCountdown(calculateCountdown());
+            setCountdown(getCountdown());
         }, 1000);
 
         return () => clearInterval(timer);

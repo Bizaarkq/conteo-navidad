@@ -1,0 +1,13 @@
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const toast = document.getElementById("toast")!;
+  let timer: number | undefined;
+
+  window.addEventListener("toast", (event) => {
+    toast.textContent = (event as CustomEvent<string>).detail;
+    toast.classList.add("show");
+    clearTimeout(timer);
+    timer = window.setTimeout(() => toast.classList.remove("show"), 2500);
+  });
+</script>

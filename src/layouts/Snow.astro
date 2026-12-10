@@ -1,48 +1,99 @@
-<div id="snow-container"></div>
+<canvas id="snow-canvas" aria-hidden="true"></canvas>
 
 <script>
-  // Generar copos de nieve
-  const createSnowflakes = () => {
-    const snowContainer = document.getElementById("snow-container");
+  const canvas = document.getElementById("snow-canvas") as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d")!;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const wrapper = document.createElement("div");
-    wrapper.classList.add("snowflake-wrapper");
+  type Flake = { x: number; y: number; r: number; speed: number; sway: number; phase: number };
 
-    const snowflake = document.createElement("div");
-    snowflake.classList.add("snowflake");
-    snowflake.textContent = "❄";
+  let width = 0;
+  let height = 0;
+  let flakes: Flake[] = [];
+  let wind = 0;
+  let targetWind = 0;
+  let frame = 0;
+  let last = 0;
 
-    // Configuración inicial
-    const size = Math.random() * 1.5 + 0.5; // Tamaño aleatorio
-    wrapper.style.left = `${Math.random() * 100}vw`; // Posición horizontal inicial
-    wrapper.style.animationDuration = `${3 + size * 2}s`; // Duración basada en el tamaño
-    snowflake.style.fontSize = `${size}rem`;
-
-    // Agregar el copo al contenedor
-    wrapper.appendChild(snowflake);
-    snowContainer.appendChild(wrapper);
-
-    // Eliminar el copo tras su animación
-    const duration = parseFloat(wrapper.style.animationDuration) * 1000;
-    setTimeout(() => {
-      wrapper.remove();
-    }, duration);
+  const createFlake = (randomY: boolean): Flake => {
+    const r = Math.random() * 2.6 + 0.8;
+    return {
+      x: Math.random() * width,
+      y: randomY ? Math.random() * height : -r * 2,
+      r,
+      speed: 25 + r * 22,
+      sway: Math.random() * 18 + 6,
+      phase: Math.random() * Math.PI * 2,
+    };
   };
 
-  // Generar copos periódicamente
-  setInterval(createSnowflakes, 100);
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  // Movimiento según el mouse
-  document.addEventListener("mousemove", (e) => {
-    const snowflakes = document.querySelectorAll(".snowflake");
-    const screenWidth = window.innerWidth;
-    const mouseX = e.clientX;
+    const target = Math.round(Math.min(220, Math.max(40, (width * height) / 9000)));
+    while (flakes.length < target) flakes.push(createFlake(true));
+    flakes.length = target;
+  };
 
-    // Calcular desplazamiento relativo al mouse
-    const offset = ((screenWidth / 2) - mouseX) / screenWidth * 100
+  const draw = () => {
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.beginPath();
+    for (const flake of flakes) {
+      ctx.moveTo(flake.x + flake.r, flake.y);
+      ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  };
 
-    snowflakes.forEach((snowflake) => {
-      snowflake.style.transform = `translateX(${offset}px)`; // Solo aplica movimiento horizontal
-    });
+  const step = (time: number) => {
+    const dt = Math.min((time - last) / 1000, 0.05);
+    last = time;
+    wind += (targetWind - wind) * 0.03;
+
+    for (let i = 0; i < flakes.length; i++) {
+      const flake = flakes[i];
+      flake.phase += dt;
+      flake.y += flake.speed * dt;
+      flake.x += (Math.sin(flake.phase) * flake.sway + wind * flake.r * 12) * dt;
+
+      if (flake.y > height + flake.r) flakes[i] = createFlake(false);
+      if (flake.x > width + 10) flake.x = -10;
+      if (flake.x < -10) flake.x = width + 10;
+    }
+
+    draw();
+    frame = requestAnimationFrame(step);
+  };
+
+  const start = () => {
+    cancelAnimationFrame(frame);
+    last = performance.now();
+    frame = requestAnimationFrame(step);
+  };
+
+  resize();
+  window.addEventListener("resize", () => {
+    resize();
+    if (reducedMotion) draw();
   });
+
+  if (reducedMotion) {
+    draw();
+  } else {
+    // Wind follows the pointer (mouse or finger): left side blows left, right side blows right.
+    window.addEventListener("pointermove", (event) => {
+      targetWind = (event.clientX / width - 0.5) * 2;
+    }, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) cancelAnimationFrame(frame);
+      else start();
+    });
+    start();
+  }
 </script>
