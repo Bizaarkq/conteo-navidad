@@ -20,8 +20,12 @@ const playlists = parsePlaylistIds(songsRaw);
         <button id="close-song" class="pill-button" type="button" aria-label="Cerrar reproductor">✕</button>
       </div>
     </div>
-    <button id="disc-button" class="action-button disc-button" type="button" aria-pressed="false" aria-label="Reproducir canción navideña aleatoria">
-      <span class="disc" aria-hidden="true"></span>
+    <button id="disc-button" class="gift-button" type="button" aria-pressed="false" aria-label="Sorpresa: poner música">
+      <span class="gift-glow" aria-hidden="true"></span>
+      <span class="gift-sparkle gift-sparkle-a" aria-hidden="true">✨</span>
+      <span class="gift-sparkle gift-sparkle-b" aria-hidden="true">✨</span>
+      <span class="gift-icon" aria-hidden="true">🎁</span>
+      <span class="disco-ball" aria-hidden="true"></span>
     </button>
   </div>
 )}
@@ -56,6 +60,7 @@ const playlists = parsePlaylistIds(songsRaw);
     const setSpinning = (spinning: boolean) => {
       disc.classList.toggle("spinning", spinning);
       disc.setAttribute("aria-pressed", String(spinning));
+      disc.setAttribute("aria-label", spinning ? "Pausar música" : "Poner música");
     };
 
     const songCount = () => (playlistMode ? player.getPlaylist()?.length ?? 1 : songs.length);
@@ -109,6 +114,8 @@ const playlists = parsePlaylistIds(songsRaw);
     };
 
     disc.addEventListener("click", () => {
+      // The gift opens on the first tap and reveals the disco ball for good.
+      disc.classList.add("opened");
       panel.hidden = false;
       if (!player) {
         createPlayer();
