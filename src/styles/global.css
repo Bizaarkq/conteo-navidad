@@ -185,6 +185,14 @@ body::-webkit-scrollbar {
   z-index: 50;
 }
 
+/* Shovel cursor over the snow piled on the ground (hotspot on the blade) */
+html.shovel,
+html.shovel * {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 3l13 13M1.5 6.5l5-5' stroke='%235a3a1a' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M14 18l4-4 11 11c1 1 1 4-2 4h-9c-2 0-3-1-3-3z' fill='%23c9d1d9' stroke='%23333' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 26 28,
+    grab;
+}
+
 /* Dancing gifs */
 #dancing-gifs-container {
   position: fixed;
