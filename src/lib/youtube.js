@@ -1,17 +1,22 @@
 const ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+const PLAYLIST_PATTERN = /^[A-Za-z0-9_-]{10,}$/;
 const PATH_PREFIXES = ["shorts", "embed", "live", "v"];
 
 const isYouTubeHost = (host) =>
   host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com");
 
-const idFromUrl = (line) => {
-  let url;
+const toYouTubeUrl = (line) => {
   try {
-    url = new URL(line);
+    const url = new URL(line);
+    return isYouTubeHost(url.hostname) ? url : null;
   } catch {
     return null;
   }
-  if (!isYouTubeHost(url.hostname)) return null;
+};
+
+const idFromUrl = (line) => {
+  const url = toYouTubeUrl(line);
+  if (!url) return null;
 
   const segments = url.pathname.split("/").filter(Boolean);
   if (url.hostname === "youtu.be") return segments[0] ?? null;
@@ -20,15 +25,36 @@ const idFromUrl = (line) => {
   return null;
 };
 
+const playlistFromUrl = (line) => {
+  const url = toYouTubeUrl(line);
+  if (!url || url.pathname !== "/playlist") return null;
+  return url.searchParams.get("list");
+};
+
+const contentLines = (raw) =>
+  raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"));
+
+/**
+ * Reads playlist links (youtube.com or music.youtube.com /playlist?list=...) from the songs list.
+ * Duplicates are dropped.
+ */
+export const parsePlaylistIds = (raw) => {
+  const ids = contentLines(raw)
+    .map(playlistFromUrl)
+    .filter((id) => id && PLAYLIST_PATTERN.test(id));
+
+  return [...new Set(ids)];
+};
+
 /**
  * Parses a text list of YouTube songs: one video id or link per line.
  * Blank lines and lines starting with # are ignored; duplicates are dropped.
  */
 export const parseSongIds = (raw) => {
-  const ids = raw
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"))
+  const ids = contentLines(raw)
     .map((line) => (ID_PATTERN.test(line) ? line : idFromUrl(line)))
     .filter((id) => id && ID_PATTERN.test(id));
 

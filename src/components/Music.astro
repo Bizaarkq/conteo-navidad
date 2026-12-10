@@ -1,12 +1,18 @@
 ---
 import songsRaw from "../data/songs.txt?raw";
-import { parseSongIds } from "../lib/youtube.js";
+import { parsePlaylistIds, parseSongIds } from "../lib/youtube.js";
 
 const songs = parseSongIds(songsRaw);
+const playlists = parsePlaylistIds(songsRaw);
 ---
 
-{songs.length > 0 && (
-  <div id="music-player" class="music-player" data-songs={JSON.stringify(songs)}>
+{(songs.length > 0 || playlists.length > 0) && (
+  <div
+    id="music-player"
+    class="music-player"
+    data-songs={JSON.stringify(songs)}
+    data-playlists={JSON.stringify(playlists)}
+  >
     <div id="yt-panel" class="yt-panel" hidden>
       <div id="yt-player"></div>
       <div class="yt-panel-actions">
@@ -27,6 +33,9 @@ const songs = parseSongIds(songsRaw);
 
   if (root) {
     const songs: string[] = JSON.parse(root.dataset.songs ?? "[]");
+    const playlists: string[] = JSON.parse(root.dataset.playlists ?? "[]");
+    // A playlist is read live by YouTube, so songs added to it show up without a new deploy.
+    const playlistMode = playlists.length > 0;
     const disc = document.getElementById("disc-button")!;
     const panel = document.getElementById("yt-panel")!;
     let player: any = null;
@@ -49,31 +58,50 @@ const songs = parseSongIds(songsRaw);
       disc.setAttribute("aria-pressed", String(spinning));
     };
 
+    const songCount = () => (playlistMode ? player.getPlaylist()?.length ?? 1 : songs.length);
+
     const nextSong = () => {
+      if (playlistMode) {
+        player.nextVideo();
+        return;
+      }
       current = pickRandom(songs, current);
       player.loadVideoById(current);
     };
 
+    const startPlaylistAtRandom = (target: any) => {
+      target.setShuffle(true);
+      target.setLoop(true);
+      const total = target.getPlaylist()?.length ?? 0;
+      if (total > 1) target.playVideoAt(Math.floor(Math.random() * total));
+      else target.playVideo();
+    };
+
     const createPlayer = async () => {
       await loadApi();
-      current = pickRandom(songs, null);
       const YT = (window as any).YT;
+      const source = playlistMode
+        ? { playerVars: { listType: "playlist", list: pickRandom(playlists, null) } }
+        : { videoId: (current = pickRandom(songs, null)) };
+
       player = new YT.Player("yt-player", {
         width: 240,
         height: 200,
-        videoId: current,
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+        ...source,
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...source.playerVars },
         events: {
-          onReady: (event: any) => event.target.playVideo(),
+          onReady: (event: any) =>
+            playlistMode ? startPlaylistAtRandom(event.target) : event.target.playVideo(),
           onStateChange: (event: any) => {
             if (event.data === YT.PlayerState.PLAYING) failures = 0;
             setSpinning(event.data === YT.PlayerState.PLAYING);
-            if (event.data === YT.PlayerState.ENDED) nextSong();
+            // Playlists advance on their own; single songs need the next one picked.
+            if (event.data === YT.PlayerState.ENDED && !playlistMode) nextSong();
           },
           // Removed or non-embeddable videos: skip them, but stop after trying the whole list.
           onError: () => {
             failures += 1;
-            if (failures < songs.length) nextSong();
+            if (failures < songCount()) nextSong();
             else setSpinning(false);
           },
         },
