@@ -24,16 +24,25 @@ export const addSnow = (pile, column, amount) => {
   }
 };
 
-/** One pass of snow sliding down slopes steeper than `maxSlope` between neighbouring columns. */
-export const settle = (pile, maxSlope) => {
+/**
+ * One pass of snow sliding down slopes steeper than `maxSlope` between neighbouring columns.
+ * `base` is the height of the ground under each column (for example a roof above the floor):
+ * slopes are measured on the real surface, so snow slides off raised edges onto lower ground.
+ */
+export const settle = (pile, maxSlope, base) => {
   const { heights } = pile;
   for (let i = 0; i < heights.length - 1; i++) {
-    const difference = heights[i] - heights[i + 1];
+    const surface = heights[i] + (base?.[i] ?? 0);
+    const nextSurface = heights[i + 1] + (base?.[i + 1] ?? 0);
+    const difference = surface - nextSurface;
     if (Math.abs(difference) <= maxSlope) continue;
-    const moved = (Math.abs(difference) - maxSlope) / 2;
-    const direction = Math.sign(difference);
-    heights[i] -= moved * direction;
-    heights[i + 1] += moved * direction;
+
+    const from = difference > 0 ? i : i + 1;
+    const to = difference > 0 ? i + 1 : i;
+    // Only snow can move: the ground itself stays where it is.
+    const moved = Math.min(heights[from], (Math.abs(difference) - maxSlope) / 2);
+    heights[from] -= moved;
+    heights[to] += moved;
   }
 };
 

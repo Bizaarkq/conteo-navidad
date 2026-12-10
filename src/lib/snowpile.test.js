@@ -58,3 +58,25 @@ test("shovel leaves snow that is already below its level alone", () => {
   assert.equal(shovel(pile, 1, 1, 5), 0);
   assert.deepEqual([...pile.heights], [2, 2, 2]);
 });
+
+test("settle slides snow off a raised edge onto the lower ground next to it", () => {
+  const pile = createPile(4, 100);
+  // Columns 0-1 sit on a roof 50px above the floor of columns 2-3.
+  const base = [50, 50, 0, 0];
+  pile.heights.set([10, 10, 0, 0]);
+
+  for (let i = 0; i < 500; i++) settle(pile, 2, base);
+
+  near(total(pile), 20);
+  assert.ok(pile.heights[1] < 0.01, `edge kept ${pile.heights[1]}`);
+  assert.ok(pile.heights[2] + pile.heights[3] > 9.9);
+  assert.ok([...pile.heights].every((height) => height >= 0));
+});
+
+test("settle without a base keeps treating every column as the same ground", () => {
+  const pile = createPile(2, 100);
+  pile.heights.set([10, 0]);
+  settle(pile, 2);
+  near(pile.heights[0], 6);
+  near(pile.heights[1], 4);
+});

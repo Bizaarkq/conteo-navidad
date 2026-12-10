@@ -13,6 +13,8 @@
   const MAX_SLOPE = 2.5;
   const SHOVEL_RADIUS = 7;
   const SHOVEL_DEPTH = 20;
+  // Matches the rounded top corners of the music dock (.yt-dock border-radius).
+  const DOCK_CORNER_RADIUS = 18;
 
   type Flake = { x: number; y: number; r: number; speed: number; sway: number; phase: number };
   type Spray = { x: number; y: number; vx: number; vy: number; r: number; life: number };
@@ -24,6 +26,8 @@
   let flakes: Flake[] = [];
   let spray: Spray[] = [];
   let pile = createPile(0, 0);
+  // Height of the ground under each column, so snow slides off the dock onto the floor.
+  let base = new Float64Array(0);
   let wind = 0;
   let targetWind = 0;
   let frame = 0;
@@ -42,20 +46,27 @@
     };
   };
 
+  // Snow lands on the dock where there is one (following its rounded corners),
+  // otherwise on the bottom of the screen.
+  const groundAt = (column: number) => {
+    const x = column * COLUMN_WIDTH;
+    if (!dock || x < dock.left || x > dock.right) return height;
+    const fromEdge = Math.min(x - dock.left, dock.right - x);
+    if (fromEdge >= DOCK_CORNER_RADIUS) return dock.top;
+    const inset = DOCK_CORNER_RADIUS - fromEdge;
+    return dock.top + DOCK_CORNER_RADIUS - Math.sqrt(DOCK_CORNER_RADIUS ** 2 - inset ** 2);
+  };
+
   const updateGround = () => {
     const panel = document.getElementById("yt-panel");
     if (!panel || panel.hidden) {
       dock = null;
-      return;
+    } else {
+      const rect = panel.getBoundingClientRect();
+      dock = { left: rect.left, right: rect.right, top: rect.top };
     }
-    const rect = panel.getBoundingClientRect();
-    dock = { left: rect.left, right: rect.right, top: rect.top };
-  };
-
-  // Snow lands on the dock where there is one, otherwise on the bottom of the screen.
-  const groundAt = (column: number) => {
-    const x = column * COLUMN_WIDTH;
-    return dock && x >= dock.left && x <= dock.right ? dock.top : height;
+    base = new Float64Array(pile.heights.length);
+    for (let i = 0; i < base.length; i++) base[i] = height - groundAt(i);
   };
 
   const resizePile = () => {
@@ -144,7 +155,7 @@
       if (flake.x > width + 10) flake.x = -10;
       if (flake.x < -10) flake.x = width + 10;
     }
-    settle(pile, MAX_SLOPE);
+    settle(pile, MAX_SLOPE, base);
 
     for (const bit of spray) {
       bit.vy += 900 * dt;
