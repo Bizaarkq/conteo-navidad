@@ -309,7 +309,7 @@ html.shovel * {
   padding: 0 1.4rem;
 }
 
-/* Music: a glowing gift that opens, throws the disco ball and releases the player */
+/* Music: a glowing gift that opens, throws the Christmas ball and releases the player */
 .gift-button {
   position: relative;
   display: grid;
@@ -422,13 +422,12 @@ html.shovel * {
   to { transform: scale(2.4); opacity: 0; }
 }
 
-/* The big disco ball hanging behind the countdown */
+/* The Christmas ball hanging behind the countdown */
 :root {
-  --ball-size: min(62vw, 34vh, 300px);
-  --string-h: clamp(16px, 5vh, 56px);
+  --ornament-size: min(72vw, 42vh, 360px);
 }
 
-.disco-stage {
+.ornament-stage {
   position: fixed;
   top: 0;
   left: 50%;
@@ -437,64 +436,48 @@ html.shovel * {
   pointer-events: none;
 }
 
-.disco-stage[hidden] {
+.ornament-stage[hidden] {
   display: none;
 }
 
-.disco-swing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.ornament-swing {
   transform-origin: top center;
 }
 
-.disco-string {
-  width: 2px;
-  height: var(--string-h);
-  background: linear-gradient(#999, #ddd);
-  transform-origin: top;
+.ornament-turn {
+  perspective: 700px;
 }
 
-/* Mirror ball: a shaded sphere with a tile grid that slides sideways to look like it turns */
-.disco-ball-big {
-  width: var(--ball-size);
-  height: var(--ball-size);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0 5%, transparent 24%),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.4) 0 2px, transparent 2px 16px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0 2px, transparent 2px 16px),
-    radial-gradient(circle at 40% 35%, #fafafa, #a7b0ba 55%, #2f343b 100%);
-  box-shadow:
-    inset -18px -18px 36px rgba(0, 0, 0, 0.6),
-    0 0 40px rgba(255, 255, 255, 0.25);
-  opacity: 0.9;
+.ornament {
+  display: block;
+  width: var(--ornament-size);
+  height: var(--ornament-size);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(120, 255, 170, 0.3));
+  transform-origin: 50% 0;
 }
 
-body.music-playing .disco-ball-big {
-  animation: disco-turn 1.6s linear infinite;
-  box-shadow:
-    inset -18px -18px 36px rgba(0, 0, 0, 0.6),
-    0 0 70px rgba(255, 255, 255, 0.5);
+body.music-playing .ornament-swing {
+  animation: ornament-sway 3.4s ease-in-out infinite;
 }
 
-body.music-playing .disco-swing {
-  animation: disco-sway 3s ease-in-out infinite;
+/* Turning on its ribbons, side to side, in step with the moving shine */
+body.music-playing .ornament {
+  animation: ornament-turn 3s ease-in-out infinite;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 30px rgba(120, 255, 170, 0.6));
 }
 
-@keyframes disco-turn {
-  to {
-    background-position: 0 0, 0 0, 16px 0, 0 0;
-  }
+@keyframes ornament-turn {
+  0%, 100% { transform: rotateY(-40deg); }
+  50% { transform: rotateY(40deg); }
 }
 
-@keyframes disco-sway {
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(2deg); }
+@keyframes ornament-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
 }
 
 /* Light spots thrown by the ball, spinning around it while the music plays */
-.disco-lights {
+.party-lights {
   position: fixed;
   inset: 0;
   z-index: 45;
@@ -504,33 +487,33 @@ body.music-playing .disco-swing {
   transition: opacity 0.6s ease;
 }
 
-body.music-playing .disco-lights {
+body.music-playing .party-lights {
   opacity: 1;
 }
 
-.disco-lights-layer {
+.party-lights-layer {
   position: absolute;
   left: 50%;
-  top: calc(var(--string-h) + var(--ball-size) / 2);
+  top: calc(var(--ornament-size) * 0.6);
   width: 260vmax;
   height: 260vmax;
   background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(255, 60, 160, 0.55) 0.35vmax, transparent 1.1vmax) 0 0 / 26vmax 26vmax,
-    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0, rgba(60, 220, 255, 0.5) 0.3vmax, transparent 0.9vmax) 9vmax 13vmax / 33vmax 33vmax;
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(255, 50, 50, 0.55) 0.35vmax, transparent 1.1vmax) 0 0 / 26vmax 26vmax,
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0, rgba(255, 210, 80, 0.55) 0.3vmax, transparent 0.9vmax) 9vmax 13vmax / 33vmax 33vmax;
   mix-blend-mode: screen;
   animation: lights-spin 16s linear infinite;
 }
 
-.disco-lights-layer-b {
+.party-lights-layer-b {
   background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(255, 219, 88, 0.55) 0.35vmax, transparent 1vmax) 4vmax 17vmax / 29vmax 29vmax,
-    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0, rgba(150, 255, 120, 0.45) 0.25vmax, transparent 0.8vmax) 21vmax 6vmax / 37vmax 37vmax;
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(80, 220, 110, 0.5) 0.35vmax, transparent 1vmax) 4vmax 17vmax / 29vmax 29vmax,
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0.6) 0.25vmax, transparent 0.8vmax) 21vmax 6vmax / 37vmax 37vmax;
   animation-duration: 23s;
   animation-direction: reverse;
 }
 
 /* Soft beams coming out of the ball */
-.disco-lights-beams {
+.party-lights-beams {
   background: repeating-conic-gradient(
     from 0deg,
     rgba(255, 255, 255, 0.07) 0deg 3deg,
@@ -541,7 +524,7 @@ body.music-playing .disco-lights {
   animation-duration: 12s;
 }
 
-body:not(.music-playing) .disco-lights-layer {
+body:not(.music-playing) .party-lights-layer {
   animation-play-state: paused;
 }
 
@@ -743,9 +726,9 @@ body.player-open #main-container {
   .gift-glow,
   .gift-icon,
   .gift-sparkle,
-  body.music-playing .disco-ball-big,
-  body.music-playing .disco-swing,
-  .disco-lights-layer {
+  body.music-playing .ornament,
+  body.music-playing .ornament-swing,
+  .party-lights-layer {
     animation: none;
   }
 }
