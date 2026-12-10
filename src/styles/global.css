@@ -225,6 +225,14 @@ html.shovel * {
   transform: scale(1.08) rotate(3deg);
 }
 
+/* The music stopped: everyone freezes mid-move */
+.dancing-gif.frozen {
+  animation: none;
+  filter: grayscale(0.7) brightness(0.8);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+  transition: filter 0.15s ease;
+}
+
 .dancing-gif.leaving {
   opacity: 0;
   transform: scale(0.6);
@@ -448,7 +456,7 @@ html.shovel * {
   display: block;
   width: var(--ornament-size);
   height: var(--ornament-size);
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(120, 255, 170, 0.3));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(255, 200, 60, 0.35));
   transform-origin: 50% 0;
 }
 
@@ -457,7 +465,7 @@ body.music-playing .ornament-swing {
 }
 
 body.music-playing .ornament {
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 30px rgba(120, 255, 170, 0.6));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 30px rgba(255, 200, 60, 0.7));
 }
 
 @keyframes ornament-sway {

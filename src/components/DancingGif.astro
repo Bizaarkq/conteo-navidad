@@ -22,7 +22,8 @@
   const EXIT_MS = 600;
 
   const container = document.getElementById("dancing-gifs-container")!;
-  const active = new Map<HTMLImageElement, { src: string; timer: number }>();
+  type Entry = { src: string; timer: number; endsAt: number; remaining: number };
+  const active = new Map<HTMLImageElement, Entry>();
   let maxGifs = computeMaxGifs(window.innerWidth, window.innerHeight, GIFS.length);
   let fillTimer: number | undefined;
   // Gifs only dance while the music plays.
@@ -39,6 +40,31 @@
     gif.classList.add(exitClass);
     setTimeout(() => gif.remove(), EXIT_MS);
     scheduleFill();
+  };
+
+  const startLifetime = (gif: HTMLImageElement, entry: Entry, ms: number) => {
+    entry.endsAt = Date.now() + ms;
+    entry.timer = window.setTimeout(() => remove(gif, "leaving"), ms);
+  };
+
+  // Animated images cannot be paused, so a frozen gif shows a still of its current frame.
+  const freeze = (gif: HTMLImageElement, entry: Entry) => {
+    clearTimeout(entry.timer);
+    entry.remaining = Math.max(500, entry.endsAt - Date.now());
+    if (gif.complete && gif.naturalWidth > 0) {
+      const still = document.createElement("canvas");
+      still.width = gif.naturalWidth;
+      still.height = gif.naturalHeight;
+      still.getContext("2d")!.drawImage(gif, 0, 0);
+      gif.src = still.toDataURL();
+    }
+    gif.classList.add("frozen");
+  };
+
+  const unfreeze = (gif: HTMLImageElement, entry: Entry) => {
+    gif.src = asset(entry.src);
+    gif.classList.remove("frozen");
+    startLifetime(gif, entry, entry.remaining);
   };
 
   const spawn = () => {
@@ -65,10 +91,9 @@
     });
 
     container.appendChild(gif);
-    active.set(gif, {
-      src,
-      timer: window.setTimeout(() => remove(gif, "leaving"), between(LIFETIME_MS)),
-    });
+    const entry: Entry = { src, timer: 0, endsAt: 0, remaining: 0 };
+    active.set(gif, entry);
+    startLifetime(gif, entry, between(LIFETIME_MS));
     requestAnimationFrame(() => gif.classList.add("visible"));
   };
 
@@ -96,8 +121,12 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) scheduleFill();
   });
+  // When the music stops the party freezes on the spot; it carries on when the music does.
   window.addEventListener(MUSIC_STATE, (event) => {
-    musicPlaying = (event as CustomEvent<{ playing: boolean }>).detail.playing;
+    const playing = (event as CustomEvent<{ playing: boolean }>).detail.playing;
+    if (playing === musicPlaying) return;
+    musicPlaying = playing;
+    active.forEach((entry, gif) => (playing ? unfreeze(gif, entry) : freeze(gif, entry)));
     scheduleFill();
   });
 </script>
