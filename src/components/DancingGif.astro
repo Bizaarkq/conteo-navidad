@@ -2,6 +2,8 @@
 
 <script>
   import { asset } from "../lib/asset.js";
+  import { burst } from "../lib/burst.js";
+  import { MUSIC_STATE } from "../lib/events.js";
   import { computeMaxGifs, pickGif } from "../lib/gifs.js";
 
   const GIFS = [
@@ -16,7 +18,6 @@
     "assets/gifs/vandam.webp",
     "assets/gifs/viejo-lesbiano.webp",
   ];
-  const BURST = ["🎉", "✨", "❄️", "🎄", "🎁", "💥", "🔔"];
   const LIFETIME_MS = [4000, 7000];
   const EXIT_MS = 600;
 
@@ -24,25 +25,11 @@
   const active = new Map<HTMLImageElement, { src: string; timer: number }>();
   let maxGifs = computeMaxGifs(window.innerWidth, window.innerHeight, GIFS.length);
   let fillTimer: number | undefined;
+  // Gifs only dance while the music plays.
+  let musicPlaying = false;
 
   const gifSize = () => (window.innerWidth < 768 ? 96 : 150);
   const between = ([min, max]: number[]) => min + Math.random() * (max - min);
-
-  const burst = (x: number, y: number) => {
-    for (let i = 0; i < 10; i++) {
-      const particle = document.createElement("span");
-      const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
-      const distance = 60 + Math.random() * 60;
-      particle.className = "gif-burst";
-      particle.textContent = BURST[Math.floor(Math.random() * BURST.length)];
-      particle.style.left = `${x}px`;
-      particle.style.top = `${y}px`;
-      particle.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
-      particle.style.setProperty("--dy", `${Math.sin(angle) * distance}px`);
-      container.appendChild(particle);
-      particle.addEventListener("animationend", () => particle.remove());
-    }
-  };
 
   const remove = (gif: HTMLImageElement, exitClass: "leaving" | "popped") => {
     const entry = active.get(gif);
@@ -87,10 +74,10 @@
 
   // A single pending timer adds one gif at a time until the screen is full.
   function scheduleFill() {
-    if (fillTimer !== undefined) return;
+    if (fillTimer !== undefined || !musicPlaying) return;
     fillTimer = window.setTimeout(() => {
       fillTimer = undefined;
-      if (document.hidden || active.size >= maxGifs) return;
+      if (document.hidden || !musicPlaying || active.size >= maxGifs) return;
       spawn();
       if (active.size < maxGifs) scheduleFill();
     }, between([700, 1800]));
@@ -109,6 +96,8 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) scheduleFill();
   });
-
-  scheduleFill();
+  window.addEventListener(MUSIC_STATE, (event) => {
+    musicPlaying = (event as CustomEvent<{ playing: boolean }>).detail.playing;
+    scheduleFill();
+  });
 </script>

@@ -19,29 +19,36 @@ const playlists = parsePlaylistIds(songsRaw);
         <p class="yt-now">Sonando ahora</p>
         <p id="yt-title" class="yt-title">Abriendo el regalo...</p>
         <p id="yt-artist" class="yt-artist"></p>
-        <div id="yt-controls" class="yt-controls">
+        <div class="yt-controls">
+          <button id="prev-song" class="icon-button" type="button" aria-label="Canción anterior">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5.5v13L8.5 12z" fill="currentColor" /><path d="M6 5.5v13" /></svg>
+          </button>
+          <button id="toggle-song" class="icon-button icon-button-primary" type="button" aria-label="Pausar música">
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" /></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+          </button>
           <button id="next-song" class="icon-button" type="button" aria-label="Siguiente canción">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9.5-6.5z" fill="currentColor" /><path d="M18 5.5v13" /></svg>
-          </button>
-          <button id="close-song" class="icon-button icon-button-quiet" type="button" aria-label="Cerrar reproductor">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
           </button>
         </div>
       </div>
     </div>
-    <button id="disc-button" class="gift-button" type="button" aria-pressed="false" aria-label="Sorpresa: poner música">
+    <button id="gift-button" class="gift-button" type="button" aria-label="Sorpresa: abrir el regalo">
       <span class="gift-glow" aria-hidden="true"></span>
       <span class="gift-sparkle gift-sparkle-a" aria-hidden="true">✨</span>
       <span class="gift-sparkle gift-sparkle-b" aria-hidden="true">✨</span>
       <span class="gift-icon" aria-hidden="true">🎁</span>
-      <span class="disco-ball" aria-hidden="true"></span>
     </button>
   </div>
 )}
 
 <script>
+  import { burst } from "../lib/burst.js";
+  import { GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
+  import { createSongQueue } from "../lib/queue.js";
   import { pickRandom } from "../lib/youtube.js";
 
+  const GIFT_OPEN_MS = 450;
   const root = document.getElementById("music-player");
 
   if (root) {
@@ -49,33 +56,14 @@ const playlists = parsePlaylistIds(songsRaw);
     const playlists: string[] = JSON.parse(root.dataset.playlists ?? "[]");
     // A playlist is read live by YouTube, so songs added to it show up without a new deploy.
     const playlistMode = playlists.length > 0;
-    const disc = document.getElementById("disc-button")!;
+    const queue = createSongQueue(songs);
+
+    const gift = document.getElementById("gift-button")!;
     const panel = document.getElementById("yt-panel")!;
-    const controls = document.getElementById("yt-controls")!;
+    const toggle = document.getElementById("toggle-song")!;
     const title = document.getElementById("yt-title")!;
     const artist = document.getElementById("yt-artist")!;
-
-    // While the dock is open the disco ball lives inside it as the play/pause control.
-    const openDock = () => {
-      panel.hidden = false;
-      controls.prepend(disc);
-      document.body.classList.add("player-open");
-    };
-
-    const closeDock = () => {
-      panel.hidden = true;
-      root.append(disc);
-      document.body.classList.remove("player-open");
-    };
-
-    const showNowPlaying = () => {
-      const data = player.getVideoData?.() ?? {};
-      if (data.title) title.textContent = data.title;
-      // Auto-generated music channels are named "<Artist> - Topic".
-      artist.textContent = (data.author ?? "").replace(/ - Topic$/, "");
-    };
     let player: any = null;
-    let current: string | null = null;
     let failures = 0;
     let apiReady: Promise<void> | null = null;
 
@@ -89,22 +77,25 @@ const playlists = parsePlaylistIds(songsRaw);
       return apiReady;
     };
 
-    const setSpinning = (spinning: boolean) => {
-      disc.classList.toggle("spinning", spinning);
-      disc.setAttribute("aria-pressed", String(spinning));
-      disc.setAttribute("aria-label", spinning ? "Pausar música" : "Poner música");
+    const setPlaying = (playing: boolean) => {
+      toggle.classList.toggle("is-playing", playing);
+      toggle.setAttribute("aria-label", playing ? "Pausar música" : "Reproducir música");
+      document.body.classList.toggle("music-playing", playing);
+      window.dispatchEvent(new CustomEvent(MUSIC_STATE, { detail: { playing } }));
+    };
+
+    const showNowPlaying = () => {
+      const data = player.getVideoData?.() ?? {};
+      if (data.title) title.textContent = data.title;
+      // Auto-generated music channels are named "<Artist> - Topic".
+      artist.textContent = (data.author ?? "").replace(/ - Topic$/, "");
     };
 
     const songCount = () => (playlistMode ? player.getPlaylist()?.length ?? 1 : songs.length);
 
-    const nextSong = () => {
-      if (playlistMode) {
-        player.nextVideo();
-        return;
-      }
-      current = pickRandom(songs, current);
-      player.loadVideoById(current);
-    };
+    const nextSong = () => (playlistMode ? player.nextVideo() : player.loadVideoById(queue.next()));
+    const previousSong = () =>
+      playlistMode ? player.previousVideo() : player.loadVideoById(queue.previous());
 
     const startPlaylistAtRandom = (target: any) => {
       target.setShuffle(true);
@@ -119,7 +110,7 @@ const playlists = parsePlaylistIds(songsRaw);
       const YT = (window as any).YT;
       const source = playlistMode
         ? { playerVars: { listType: "playlist", list: pickRandom(playlists, null) } }
-        : { videoId: (current = pickRandom(songs, null)) };
+        : { videoId: queue.next() };
 
       player = new YT.Player("yt-player", {
         // YouTube requires embedded players of at least 200x200 that stay visible.
@@ -131,11 +122,13 @@ const playlists = parsePlaylistIds(songsRaw);
           onReady: (event: any) =>
             playlistMode ? startPlaylistAtRandom(event.target) : event.target.playVideo(),
           onStateChange: (event: any) => {
-            if (event.data === YT.PlayerState.PLAYING) {
+            const playing = event.data === YT.PlayerState.PLAYING;
+            if (playing) {
               failures = 0;
               showNowPlaying();
             }
-            setSpinning(event.data === YT.PlayerState.PLAYING);
+            // Buffering between songs is not a pause: keep the party going.
+            if (event.data !== YT.PlayerState.BUFFERING) setPlaying(playing);
             // Playlists advance on their own; single songs need the next one picked.
             if (event.data === YT.PlayerState.ENDED && !playlistMode) nextSong();
           },
@@ -143,30 +136,39 @@ const playlists = parsePlaylistIds(songsRaw);
           onError: () => {
             failures += 1;
             if (failures < songCount()) nextSong();
-            else setSpinning(false);
+            else setPlaying(false);
           },
         },
       });
     };
 
-    disc.addEventListener("click", () => {
-      // The gift opens on the first tap and reveals the disco ball for good.
-      disc.classList.add("opened");
-      openDock();
-      if (!player) {
+    gift.addEventListener(
+      "click",
+      () => {
+        // Start loading YouTube right away, while the gift opens.
         createPlayer();
-        return;
-      }
+        gift.classList.add("opening");
+        setTimeout(() => {
+          const rect = gift.getBoundingClientRect();
+          const x = rect.left + rect.width / 2;
+          const y = rect.top + rect.height / 2;
+          burst(x, y, { emojis: ["🎉", "🎊", "✨", "⭐"], count: 14, spread: 70 });
+          window.dispatchEvent(new CustomEvent(GIFT_OPENED, { detail: { x, y } }));
+          gift.hidden = true;
+          panel.hidden = false;
+          document.body.classList.add("player-open");
+        }, GIFT_OPEN_MS);
+      },
+      { once: true },
+    );
+
+    toggle.addEventListener("click", () => {
+      if (!player) return;
       const YT = (window as any).YT;
       if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
       else player.playVideo();
     });
-
     document.getElementById("next-song")!.addEventListener("click", () => player && nextSong());
-    document.getElementById("close-song")!.addEventListener("click", () => {
-      player?.pauseVideo();
-      closeDock();
-      setSpinning(false);
-    });
+    document.getElementById("prev-song")!.addEventListener("click", () => player && previousSong());
   }
 </script>

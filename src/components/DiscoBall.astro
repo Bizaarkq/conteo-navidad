@@ -1,0 +1,47 @@
+<div id="disco-stage" class="disco-stage" aria-hidden="true" hidden>
+  <div class="disco-swing">
+    <span class="disco-string"></span>
+    <span class="disco-ball-big"></span>
+  </div>
+</div>
+<div class="disco-lights" aria-hidden="true">
+  <span class="disco-lights-layer"></span>
+  <span class="disco-lights-layer disco-lights-layer-b"></span>
+  <span class="disco-lights-layer disco-lights-beams"></span>
+</div>
+
+<script>
+  import { GIFT_OPENED } from "../lib/events.js";
+
+  const stage = document.getElementById("disco-stage")!;
+  const ball = stage.querySelector<HTMLElement>(".disco-ball-big")!;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // The gift throws the ball: it flies from the gift up to where it hangs behind the countdown.
+  window.addEventListener(
+    GIFT_OPENED,
+    (event) => {
+      stage.hidden = false;
+      if (reducedMotion) return;
+
+      const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+      const target = ball.getBoundingClientRect();
+      const dx = x - (target.left + target.width / 2);
+      const dy = y - (target.top + target.height / 2);
+
+      ball.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(0.15) rotate(-200deg)`, opacity: 0.6 },
+          { transform: `translate(${dx * 0.4}px, ${dy * 0.55 - 120}px) scale(0.7) rotate(-60deg)`, opacity: 1, offset: 0.55 },
+          { transform: "translate(0, 0) scale(1) rotate(0)" },
+        ],
+        { duration: 1000, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+      stage.querySelector<HTMLElement>(".disco-string")!.animate(
+        [{ transform: "scaleY(0)" }, { transform: "scaleY(0)", offset: 0.75 }, { transform: "scaleY(1)" }],
+        { duration: 1000, easing: "ease-out" },
+      );
+    },
+    { once: true },
+  );
+</script>
