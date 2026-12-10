@@ -13,11 +13,16 @@ const playlists = parsePlaylistIds(songsRaw);
     data-songs={JSON.stringify(songs)}
     data-playlists={JSON.stringify(playlists)}
   >
-    <div id="yt-panel" class="yt-panel" hidden>
-      <div id="yt-player"></div>
-      <div class="yt-panel-actions">
-        <button id="next-song" class="pill-button" type="button" aria-label="Siguiente canción">⏭ Otra</button>
-        <button id="close-song" class="pill-button" type="button" aria-label="Cerrar reproductor">✕</button>
+    <div id="yt-panel" class="yt-dock" hidden>
+      <div class="yt-frame"><div id="yt-player"></div></div>
+      <div class="yt-info">
+        <p class="yt-now">Sonando ahora</p>
+        <p id="yt-title" class="yt-title">Abriendo el regalo...</p>
+        <p id="yt-artist" class="yt-artist"></p>
+        <div id="yt-controls" class="yt-controls">
+          <button id="next-song" class="pill-button" type="button" aria-label="Siguiente canción">⏭ Otra</button>
+          <button id="close-song" class="pill-button" type="button" aria-label="Cerrar reproductor">✕</button>
+        </div>
       </div>
     </div>
     <button id="disc-button" class="gift-button" type="button" aria-pressed="false" aria-label="Sorpresa: poner música">
@@ -42,6 +47,29 @@ const playlists = parsePlaylistIds(songsRaw);
     const playlistMode = playlists.length > 0;
     const disc = document.getElementById("disc-button")!;
     const panel = document.getElementById("yt-panel")!;
+    const controls = document.getElementById("yt-controls")!;
+    const title = document.getElementById("yt-title")!;
+    const artist = document.getElementById("yt-artist")!;
+
+    // While the dock is open the disco ball lives inside it as the play/pause control.
+    const openDock = () => {
+      panel.hidden = false;
+      controls.prepend(disc);
+      document.body.classList.add("player-open");
+    };
+
+    const closeDock = () => {
+      panel.hidden = true;
+      root.append(disc);
+      document.body.classList.remove("player-open");
+    };
+
+    const showNowPlaying = () => {
+      const data = player.getVideoData?.() ?? {};
+      if (data.title) title.textContent = data.title;
+      // Auto-generated music channels are named "<Artist> - Topic".
+      artist.textContent = (data.author ?? "").replace(/ - Topic$/, "");
+    };
     let player: any = null;
     let current: string | null = null;
     let failures = 0;
@@ -90,7 +118,8 @@ const playlists = parsePlaylistIds(songsRaw);
         : { videoId: (current = pickRandom(songs, null)) };
 
       player = new YT.Player("yt-player", {
-        width: 240,
+        // YouTube requires embedded players of at least 200x200 that stay visible.
+        width: 200,
         height: 200,
         ...source,
         playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...source.playerVars },
@@ -98,7 +127,10 @@ const playlists = parsePlaylistIds(songsRaw);
           onReady: (event: any) =>
             playlistMode ? startPlaylistAtRandom(event.target) : event.target.playVideo(),
           onStateChange: (event: any) => {
-            if (event.data === YT.PlayerState.PLAYING) failures = 0;
+            if (event.data === YT.PlayerState.PLAYING) {
+              failures = 0;
+              showNowPlaying();
+            }
             setSpinning(event.data === YT.PlayerState.PLAYING);
             // Playlists advance on their own; single songs need the next one picked.
             if (event.data === YT.PlayerState.ENDED && !playlistMode) nextSong();
@@ -116,7 +148,7 @@ const playlists = parsePlaylistIds(songsRaw);
     disc.addEventListener("click", () => {
       // The gift opens on the first tap and reveals the disco ball for good.
       disc.classList.add("opened");
-      panel.hidden = false;
+      openDock();
       if (!player) {
         createPlayer();
         return;
@@ -129,7 +161,7 @@ const playlists = parsePlaylistIds(songsRaw);
     document.getElementById("next-song")!.addEventListener("click", () => player && nextSong());
     document.getElementById("close-song")!.addEventListener("click", () => {
       player?.pauseVideo();
-      panel.hidden = true;
+      closeDock();
       setSpinning(false);
     });
   }

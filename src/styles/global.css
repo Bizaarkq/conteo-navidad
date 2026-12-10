@@ -256,13 +256,19 @@ body::-webkit-scrollbar {
 /* Action bar: thumb-friendly on phones */
 .action-bar {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: calc(1rem + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
   z-index: 100;
   display: flex;
+  justify-content: center;
   align-items: flex-end;
   gap: 0.75rem;
+  pointer-events: none;
+}
+
+.action-bar > * {
+  pointer-events: auto;
 }
 
 .action-button {
@@ -437,34 +443,119 @@ body::-webkit-scrollbar {
   66% { box-shadow: 0 0 24px 6px rgba(255, 219, 88, 0.9); }
 }
 
-.yt-panel {
-  position: absolute;
-  bottom: calc(100% + 0.75rem);
-  left: 0;
-  padding: 0.5rem;
-  background: var(--panel);
+/* Bottom dock: the visible YouTube player (200x200 minimum) and what is playing */
+.yt-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+  gap: 0.75rem;
+  width: min(100%, 560px);
+  padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: rgba(10, 0, 0, 0.92);
   border: 2px solid var(--red);
-  border-radius: 14px;
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.5);
+  animation: dock-up 0.35s ease-out both;
 }
 
-.yt-panel[hidden] {
+.yt-dock[hidden] {
   display: none;
 }
 
-.yt-panel iframe {
-  display: block;
-  border-radius: 8px;
+.yt-frame {
+  flex: none;
+  width: 200px;
+  height: 200px;
 }
 
-.yt-panel-actions {
+.yt-frame iframe {
+  display: block;
+  border-radius: 10px;
+}
+
+.yt-info {
   display: flex;
-  justify-content: space-between;
-  margin-top: 0.4rem;
+  flex-direction: column;
+  min-width: 0;
+  color: #fff;
+}
+
+.yt-info p {
+  margin: 0;
+}
+
+#close-song {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 44px;
+  padding: 0;
+}
+
+.yt-now,
+.yt-title {
+  padding-right: 40px;
+}
+
+.yt-now {
+  font-size: 0.95rem;
+  color: var(--gold);
+}
+
+.yt-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  font-weight: bold;
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+
+.yt-artist {
+  margin-top: 0.2rem !important;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.yt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: auto;
+}
+
+.yt-controls .gift-button {
+  width: 48px;
+  height: 48px;
+}
+
+.yt-controls .disco-ball {
+  width: 36px;
+  height: 36px;
+}
+
+body.player-open #main-container {
+  padding-bottom: calc(240px + env(safe-area-inset-bottom));
+}
+
+@keyframes dock-up {
+  from {
+    transform: translate(-50%, 100%);
+  }
 }
 
 .pill-button {
-  min-height: 40px;
-  padding: 0 0.9rem;
+  min-height: 44px;
+  padding: 0 0.8rem;
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 999px;
   background: transparent;
@@ -514,6 +605,7 @@ body::-webkit-scrollbar {
 @media (prefers-reduced-motion: reduce) {
   .hero-number,
   .dancing-gif,
+  .yt-dock,
   .gift-glow,
   .gift-icon,
   .gift-sparkle,
