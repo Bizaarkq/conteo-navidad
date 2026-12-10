@@ -1,10 +1,16 @@
 <div id="dancing-gifs-container"></div>
+<div id="snow-score" class="snow-score" aria-live="polite" hidden>
+  <span class="snow-score-points"><span aria-hidden="true">❄️</span> <span id="score-value">0</span></span>
+  <span id="score-combo" class="snow-score-combo" hidden></span>
+  <span class="snow-score-best">Récord <span id="score-best">0</span></span>
+</div>
 
 <script>
   import { asset } from "../lib/asset.js";
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
   import { computeMaxGifs, pickGif, spawnDelayRange } from "../lib/gifs.js";
+  import { nextCombo, pointsForHit } from "../lib/score.js";
 
   const GIFS = [
     "assets/gifs/brasilian-dog.webp",
@@ -27,11 +33,52 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const container = document.getElementById("dancing-gifs-container")!;
-  type Entry = { src: string; timer: number; endsAt: number; remaining: number };
+  type Entry = { src: string; timer: number; endsAt: number; remaining: number; bornAt: number };
   const active = new Map<HTMLImageElement, Entry>();
   let maxGifs = computeMaxGifs(window.innerWidth, window.innerHeight, GIFS.length);
   let fillTimer: number | undefined;
   let hitTimes: number[] = [];
+
+  // Score: quick hits are worth more, hits close together build a combo.
+  const BEST_KEY = "snowball-best";
+  const scoreBoard = document.getElementById("snow-score")!;
+  const scoreValue = document.getElementById("score-value")!;
+  const scoreCombo = document.getElementById("score-combo")!;
+  const scoreBest = document.getElementById("score-best")!;
+  const formatScore = (value: number) => value.toLocaleString("es");
+  let score = 0;
+  let combo = 0;
+  let lastHitAt: number | undefined;
+  let best = Number(localStorage.getItem(BEST_KEY)) || 0;
+  scoreBest.textContent = formatScore(best);
+
+  const addScore = (gif: HTMLImageElement, tappedAt: number, bornAt: number, x: number, y: number) => {
+    combo = nextCombo(lastHitAt, tappedAt, combo);
+    lastHitAt = tappedAt;
+    const points = pointsForHit(tappedAt - bornAt, combo);
+    score += points;
+    if (score > best) {
+      best = score;
+      localStorage.setItem(BEST_KEY, String(best));
+      scoreBest.textContent = formatScore(best);
+    }
+    scoreBoard.hidden = false;
+    scoreValue.textContent = formatScore(score);
+    scoreCombo.hidden = combo < 2;
+    scoreCombo.textContent = `x${combo}`;
+    scoreBoard.classList.remove("bump");
+    void scoreBoard.offsetWidth;
+    scoreBoard.classList.add("bump");
+
+    const label = document.createElement("span");
+    label.className = "score-pop";
+    label.setAttribute("aria-hidden", "true");
+    label.textContent = combo > 1 ? `+${points} x${combo}` : `+${points}`;
+    label.style.left = `${x}px`;
+    label.style.top = `${y}px`;
+    document.body.appendChild(label);
+    setTimeout(() => label.remove(), 900);
+  };
   // Gifs only dance while the music plays.
   let musicPlaying = false;
 
@@ -61,6 +108,7 @@
     clearTimeout(entry.timer);
     active.delete(gif);
     gif.classList.add("targeted");
+    const tappedAt = Date.now();
 
     const rect = gif.getBoundingClientRect();
     const targetX = rect.left + rect.width / 2;
@@ -70,6 +118,7 @@
       burst(targetX, targetY, { snow: true, count: 16, spread: 45 });
       navigator.vibrate?.(30);
       hitTimes.push(Date.now());
+      addScore(gif, tappedAt, entry.bornAt, targetX, targetY);
       active.set(gif, entry);
       remove(gif, "hit");
       // A faster pace applies right away, not after the slower pending timer.
@@ -153,7 +202,7 @@
     });
 
     container.appendChild(gif);
-    const entry: Entry = { src, timer: 0, endsAt: 0, remaining: 0 };
+    const entry: Entry = { src, timer: 0, endsAt: 0, remaining: 0, bornAt: Date.now() };
     active.set(gif, entry);
     startLifetime(gif, entry, between(LIFETIME_MS));
     requestAnimationFrame(() => gif.classList.add("visible"));
