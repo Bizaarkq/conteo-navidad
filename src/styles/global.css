@@ -238,9 +238,31 @@ html.shovel * {
   transform: scale(0.6);
 }
 
-.dancing-gif.popped {
+.dancing-gif.targeted {
   pointer-events: none;
-  animation: pop 0.6s ease-out forwards;
+}
+
+/* Hit by a snowball: squashed, covered in snow and knocked off the screen */
+.dancing-gif.hit {
+  pointer-events: none;
+  animation: gif-hit 0.75s ease-in forwards;
+}
+
+.snowball {
+  position: fixed;
+  z-index: 115;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0 30%, #e3edf7 60%, #b4c6d9 100%);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.burst-snow {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
 }
 
 .burst-particle {
@@ -258,9 +280,11 @@ html.shovel * {
   100% { box-shadow: 0 0 10px rgba(255, 255, 255, 0.8); }
 }
 
-@keyframes pop {
-  30% { opacity: 1; transform: scale(1.35) rotate(20deg); }
-  100% { opacity: 0; transform: scale(0.1) rotate(540deg); }
+@keyframes gif-hit {
+  0% { opacity: 1; transform: scale(1); filter: brightness(1); }
+  12% { transform: scale(1.15, 0.8); filter: brightness(2.2) saturate(0.2); }
+  30% { opacity: 1; transform: translateY(-14px) rotate(-12deg) scale(1); filter: brightness(1.6) saturate(0.4); }
+  100% { opacity: 0; transform: translateY(70vh) rotate(160deg) scale(0.7); filter: brightness(1.2) saturate(0.6); }
 }
 
 @keyframes burst {

@@ -4,7 +4,7 @@
   import { asset } from "../lib/asset.js";
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
-  import { computeMaxGifs, pickGif } from "../lib/gifs.js";
+  import { computeMaxGifs, pickGif, spawnDelayRange } from "../lib/gifs.js";
 
   const GIFS = [
     "assets/gifs/brasilian-dog.webp",
@@ -20,26 +20,92 @@
   ];
   const LIFETIME_MS = [4000, 7000];
   const EXIT_MS = 600;
+  const HIT_EXIT_MS = 750;
+  const SNOWBALL_MS = 380;
+  // Hits within this window speed up how fast new gifs appear.
+  const HIT_WINDOW_MS = 10_000;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const container = document.getElementById("dancing-gifs-container")!;
   type Entry = { src: string; timer: number; endsAt: number; remaining: number };
   const active = new Map<HTMLImageElement, Entry>();
   let maxGifs = computeMaxGifs(window.innerWidth, window.innerHeight, GIFS.length);
   let fillTimer: number | undefined;
+  let hitTimes: number[] = [];
   // Gifs only dance while the music plays.
   let musicPlaying = false;
 
   const gifSize = () => (window.innerWidth < 768 ? 96 : 150);
   const between = ([min, max]: number[]) => min + Math.random() * (max - min);
 
-  const remove = (gif: HTMLImageElement, exitClass: "leaving" | "popped") => {
+  const recentHits = () => {
+    const now = Date.now();
+    hitTimes = hitTimes.filter((time) => now - time < HIT_WINDOW_MS);
+    return hitTimes.length;
+  };
+
+  const remove = (gif: HTMLImageElement, exitClass: "leaving" | "hit") => {
     const entry = active.get(gif);
     if (!entry) return;
     clearTimeout(entry.timer);
     active.delete(gif);
     gif.classList.add(exitClass);
-    setTimeout(() => gif.remove(), EXIT_MS);
+    setTimeout(() => gif.remove(), exitClass === "hit" ? HIT_EXIT_MS : EXIT_MS);
     scheduleFill();
+  };
+
+  // A snowball flies in an arc from the bottom of the screen and knocks the gif off.
+  const throwSnowball = (gif: HTMLImageElement) => {
+    const entry = active.get(gif);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    active.delete(gif);
+    gif.classList.add("targeted");
+
+    const rect = gif.getBoundingClientRect();
+    const targetX = rect.left + rect.width / 2;
+    const targetY = rect.top + rect.height / 2;
+
+    const impact = () => {
+      burst(targetX, targetY, { snow: true, count: 16, spread: 45 });
+      navigator.vibrate?.(30);
+      hitTimes.push(Date.now());
+      active.set(gif, entry);
+      remove(gif, "hit");
+      // A faster pace applies right away, not after the slower pending timer.
+      clearTimeout(fillTimer);
+      fillTimer = undefined;
+      scheduleFill();
+    };
+
+    if (reducedMotion) {
+      impact();
+      return;
+    }
+
+    const originX = window.innerWidth / 2;
+    const originY = window.innerHeight + 20;
+    const dx = targetX - originX;
+    const dy = targetY - originY;
+    const arc = Math.min(160, Math.abs(dy) * 0.35);
+    const snowball = document.createElement("span");
+    snowball.className = "snowball";
+    snowball.setAttribute("aria-hidden", "true");
+    snowball.style.left = `${originX}px`;
+    snowball.style.top = `${originY}px`;
+    document.body.appendChild(snowball);
+
+    const steps = 8;
+    const keyframes = Array.from({ length: steps + 1 }, (_, i) => {
+      const t = i / steps;
+      const x = dx * t;
+      const y = dy * t - arc * 4 * t * (1 - t);
+      return { transform: `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${1.4 - 0.6 * t})` };
+    });
+    snowball.animate(keyframes, { duration: SNOWBALL_MS, easing: "linear" }).finished.then(() => {
+      snowball.remove();
+      impact();
+    });
   };
 
   const startLifetime = (gif: HTMLImageElement, entry: Entry, ms: number) => {
@@ -83,11 +149,7 @@
 
     gif.addEventListener("pointerdown", (event) => {
       event.preventDefault();
-      if (!active.has(gif)) return;
-      const rect = gif.getBoundingClientRect();
-      burst(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      navigator.vibrate?.(30);
-      remove(gif, "popped");
+      throwSnowball(gif);
     });
 
     container.appendChild(gif);
@@ -105,7 +167,7 @@
       if (document.hidden || !musicPlaying || active.size >= maxGifs) return;
       spawn();
       if (active.size < maxGifs) scheduleFill();
-    }, between([700, 1800]));
+    }, between(spawnDelayRange(recentHits())));
   }
 
   let resizeTimer: number | undefined;

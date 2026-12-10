@@ -14,3 +14,13 @@ export const pickGif = (all, onScreen) => {
   const pool = fresh.length > 0 ? fresh : all;
   return pool[Math.floor(Math.random() * pool.length)];
 };
+
+const BASE_SPAWN_DELAY = [700, 1800];
+const MIN_SPAWN_DELAY = [150, 300];
+const SPEED_UP_PER_HIT = 0.4;
+
+/** How long to wait before the next gif appears: the more recent snowball hits, the faster. */
+export const spawnDelayRange = (recentHits) => {
+  const factor = 1 / (1 + recentHits * SPEED_UP_PER_HIT);
+  return BASE_SPAWN_DELAY.map((delay, i) => Math.max(MIN_SPAWN_DELAY[i], delay * factor));
+};
