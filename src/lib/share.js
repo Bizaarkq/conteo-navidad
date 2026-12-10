@@ -11,17 +11,23 @@ const PUNCHLINES = [
 const plural = (count, singular, pluralWord) =>
   `${count === 1 ? "Falta" : "Faltan"} ${count} ${count === 1 ? singular : pluralWord}`;
 
+const CHRISTMAS_PUNCHLINE = "Ya puedes dejar de fingir que te cae bien tu cuñado.";
+
+/** The satirical line for the current countdown, shown on the page and in the share text. */
+export const getPunchline = (countdown) =>
+  countdown.isChristmas
+    ? CHRISTMAS_PUNCHLINE
+    : PUNCHLINES.find(({ maxDays }) => countdown.days <= maxDays).text;
+
 /** Builds the satirical message shared with the countdown link. */
 export const buildShareText = (countdown) => {
   if (countdown.isChristmas) {
-    return "¡Feliz Navidad! 🎄\nYa puedes dejar de fingir que te cae bien tu cuñado.";
+    return `¡Feliz Navidad! 🎄\n${CHRISTMAS_PUNCHLINE}`;
   }
 
   const head =
     countdown.days > 0
       ? `${plural(countdown.days, "día", "días")} para Navidad`
       : `${plural(countdown.hours, "hora", "horas")} para Navidad`;
-  const punchline = PUNCHLINES.find(({ maxDays }) => countdown.days <= maxDays).text;
-
-  return `${head} 🎅\n${punchline}`;
+  return `${head} 🎅\n${getPunchline(countdown)}`;
 };

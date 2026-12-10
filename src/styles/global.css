@@ -84,53 +84,107 @@ body::-webkit-scrollbar {
 }
 
 .phrase-top {
-  margin-bottom: clamp(0.75rem, 3vh, 2rem);
+  font-size: clamp(1.8rem, min(8vw, 6vh), 4rem);
 }
 
 .phrase-bottom {
-  margin-top: clamp(0.75rem, 3vh, 2rem);
+  font-size: clamp(1.8rem, min(8vw, 6vh), 4rem);
+  margin-top: clamp(0.5rem, 2vh, 1.25rem);
 }
 
-#countdown {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem 1rem;
-  width: min(100%, 1000px);
-  padding: 1rem;
-  text-align: center;
-  font-size: clamp(2rem, 8vw, 4rem);
-  color: #fff;
-  background: var(--panel);
-  border: 2px solid var(--red);
-  border-radius: 18px;
-  box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-}
-
-.countdown-item {
+/* The number that matters, set large */
+.hero-count {
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin: clamp(0.75rem, 3vh, 1.75rem) 0 clamp(0.75rem, 2.5vh, 1.5rem);
 }
 
-.highlight {
-  font-size: clamp(2.6rem, 13vw, 5rem);
+.hero-number {
+  font-family: 'Henny Penny', sans-serif;
+  font-size: clamp(6rem, min(42vw, 26vh), 15rem);
   line-height: 1;
   color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow:
+    0 6px 0 var(--red),
+    0 12px 28px rgba(0, 0, 0, 0.65);
+  animation: hero-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+#countdown-container > .hero-number {
+  font-size: clamp(3.5rem, 18vw, 9rem);
+  margin: 0.5rem 0 1rem;
+}
+
+.hero-label {
+  margin-top: -0.25em;
   font-weight: bold;
+  font-size: clamp(2rem, min(9vw, 6vh), 3.5rem);
+  color: #fff;
+  text-shadow:
+    -2px -2px 0 #000,
+    2px -2px 0 #000,
+    -2px 2px 0 #000,
+    2px 2px 0 #000;
+}
+
+/* The rest of the time, as one compact ticking line */
+.clock {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0.35rem 1.4rem 0.55rem;
+  background: var(--panel);
+  border: 2px solid var(--red);
+  border-radius: 999px;
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.45);
+  color: #fff;
+  font-weight: bold;
+}
+
+.clock-unit {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.clock-value {
+  font-size: clamp(2rem, min(9vw, 6vh), 3rem);
+  line-height: 1;
+  color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
 
-.label {
-  font-size: clamp(1.1rem, 4.5vw, 2.5rem);
-  color: #fff;
+.clock-label {
+  margin-left: 0.1em;
+  font-size: clamp(1.1rem, 4.5vw, 1.6rem);
+  color: rgba(255, 255, 255, 0.85);
 }
 
-@media (min-width: 768px) {
-  #countdown {
-    grid-template-columns: repeat(4, 1fr);
-    padding: 1.5rem;
-    gap: 2rem;
+.clock-sep {
+  margin: 0 0.35em;
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  color: var(--red);
+}
+
+.punchline {
+  max-width: min(32ch, 100%);
+  margin: clamp(0.75rem, 2.5vh, 1.25rem) 0 0;
+  text-align: center;
+  padding: 0.4rem 1rem;
+  font-size: clamp(1.25rem, 5vw, 1.8rem);
+  font-weight: bold;
+  line-height: 1.2;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 12px;
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
   }
 }
 
@@ -342,6 +396,7 @@ body::-webkit-scrollbar {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-number,
   .dancing-gif,
   .disc-button.spinning .disc {
     animation: none;

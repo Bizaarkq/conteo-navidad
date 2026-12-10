@@ -24,3 +24,11 @@ test("buildShareText always adds a satirical punchline", () => {
     assert.ok(text.split("\n").length >= 2, `missing punchline for ${days} days`);
   }
 });
+
+test("getPunchline returns the same satirical line the share text uses", async () => {
+  const { getPunchline } = await import("./share.js");
+  assert.equal(getPunchline(at(14)), "Y yo todavía esperando el aguinaldo. 💸");
+  assert.equal(getPunchline(at(0)), "El tío ya está calentando la garganta para el karaoke. 🎤");
+  assert.equal(getPunchline({ days: 0, hours: 0, minutes: 0, seconds: 0, isChristmas: true }), "Ya puedes dejar de fingir que te cae bien tu cuñado.");
+  assert.ok(buildShareText(at(14)).endsWith(getPunchline(at(14))));
+});
