@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextCombo, pointsForHit } from "./score.js";
+import { buildScoreShareText, nextCombo, pointsForHit } from "./score.js";
 
 test("pointsForHit gives more points the faster the gif is hit", () => {
   assert.equal(pointsForHit(0, 1), 100);
@@ -24,4 +24,10 @@ test("nextCombo grows when hits come close together and caps at 5", () => {
 test("nextCombo resets when the hit comes too late or is the first one", () => {
   assert.equal(nextCombo(1000, 4000, 4), 1);
   assert.equal(nextCombo(undefined, 4000, 0), 1);
+});
+
+test("buildScoreShareText brags about the score", () => {
+  const text = buildScoreShareText(1240);
+  assert.match(text, /1\.240/);
+  assert.match(text, /nieve/i);
 });

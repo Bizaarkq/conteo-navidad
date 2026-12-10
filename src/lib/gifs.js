@@ -24,3 +24,13 @@ export const spawnDelayRange = (recentHits) => {
   const factor = 1 / (1 + recentHits * SPEED_UP_PER_HIT);
   return BASE_SPAWN_DELAY.map((delay, i) => Math.max(MIN_SPAWN_DELAY[i], delay * factor));
 };
+
+const BASE_LIFETIME = [4000, 7000];
+const MIN_LIFETIME = [1200, 2000];
+const SHORTER_PER_HIT = 0.25;
+
+/** How long a gif stays before leaving on its own: shorter the more recent snowball hits. */
+export const lifetimeRange = (recentHits) => {
+  const factor = 1 / (1 + recentHits * SHORTER_PER_HIT);
+  return BASE_LIFETIME.map((time, i) => Math.max(MIN_LIFETIME[i], time * factor));
+};

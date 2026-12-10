@@ -14,3 +14,13 @@ export const pointsForHit = (ageMs, combo) => {
 /** The combo after a hit at `now`, given when the previous hit landed. */
 export const nextCombo = (previousHitAt, now, combo) =>
   previousHitAt !== undefined && now - previousHitAt <= COMBO_WINDOW_MS ? Math.min(MAX_COMBO, combo + 1) : 1;
+
+// Spanish leaves 4-digit numbers ungrouped by default; a score reads better as 1.240.
+const scoreFormat = new Intl.NumberFormat("es", { useGrouping: "always" });
+
+/** A score as shown on the board and in the share text. */
+export const formatScore = (score) => scoreFormat.format(score);
+
+/** The message shared after a snowball round. */
+export const buildScoreShareText = (score) =>
+  `Hice ${formatScore(score)} puntos tirándole bolas de nieve a los que bailan ❄️🎯\n¿Me superas mientras esperas la Navidad?`;

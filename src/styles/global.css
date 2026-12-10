@@ -302,6 +302,104 @@ html.shovel * {
   opacity: 0.75;
 }
 
+/* End of a snowball round */
+.game-over {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 130;
+  width: min(88vw, 340px);
+  padding: 22px 20px 18px;
+  transform: translate(-50%, -50%);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #5a0710, #2a0206);
+  border: 2px solid #ffd24a;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 210, 74, 0.25);
+  color: #fff;
+  text-align: center;
+  font-family: 'Henny Penny', sans-serif;
+  animation: game-over-in 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.game-over[hidden] {
+  display: none;
+}
+
+.game-over p {
+  margin: 0;
+}
+
+.game-over-title {
+  font-size: 1.5rem;
+  color: #fff1b8;
+}
+
+.game-over-label {
+  margin-top: 10px !important;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.game-over-score {
+  font-size: 3.2rem;
+  line-height: 1.1;
+  color: #ffd24a;
+  text-shadow: 0 3px 0 #7a0a10;
+}
+
+.game-over-best {
+  font-size: 1rem;
+}
+
+.game-over-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.game-over-button {
+  min-height: 46px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.game-over-button:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.game-over-button:active {
+  transform: scale(0.97);
+}
+
+.game-over-button-primary {
+  border: none;
+  background: #ffd24a;
+  color: #4d0408;
+}
+
+.game-over-button-primary:hover {
+  background: #ffe07a;
+}
+
+.game-over-status {
+  min-height: 1.2em;
+  margin-top: 10px !important;
+  font-size: 0.85rem;
+}
+
+@keyframes game-over-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
 .score-pop {
   position: fixed;
   z-index: 118;

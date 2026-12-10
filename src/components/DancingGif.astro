@@ -4,13 +4,24 @@
   <span id="score-combo" class="snow-score-combo" hidden></span>
   <span class="snow-score-best">Récord <span id="score-best">0</span></span>
 </div>
+<div id="game-over" class="game-over" role="dialog" aria-modal="false" aria-labelledby="game-over-title" hidden>
+  <p id="game-over-title" class="game-over-title">¡Se te escapó uno!</p>
+  <p class="game-over-label">Tu puntaje</p>
+  <p id="game-over-score" class="game-over-score">0</p>
+  <p id="game-over-best" class="game-over-best"></p>
+  <div class="game-over-actions">
+    <button id="game-over-share" class="game-over-button game-over-button-primary" type="button">Compartir puntaje</button>
+    <button id="game-over-again" class="game-over-button" type="button">Jugar otra vez</button>
+  </div>
+  <p id="game-over-status" class="game-over-status" role="status"></p>
+</div>
 
 <script>
   import { asset } from "../lib/asset.js";
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
-  import { computeMaxGifs, pickGif, spawnDelayRange } from "../lib/gifs.js";
-  import { nextCombo, pointsForHit } from "../lib/score.js";
+  import { computeMaxGifs, lifetimeRange, pickGif, spawnDelayRange } from "../lib/gifs.js";
+  import { buildScoreShareText, formatScore, nextCombo, pointsForHit } from "../lib/score.js";
 
   const GIFS = [
     "assets/gifs/brasilian-dog.webp",
@@ -24,7 +35,6 @@
     "assets/gifs/vandam.webp",
     "assets/gifs/viejo-lesbiano.webp",
   ];
-  const LIFETIME_MS = [4000, 7000];
   const EXIT_MS = 600;
   const HIT_EXIT_MS = 750;
   const SNOWBALL_MS = 380;
@@ -45,7 +55,6 @@
   const scoreValue = document.getElementById("score-value")!;
   const scoreCombo = document.getElementById("score-combo")!;
   const scoreBest = document.getElementById("score-best")!;
-  const formatScore = (value: number) => value.toLocaleString("es");
   let score = 0;
   let combo = 0;
   let lastHitAt: number | undefined;
@@ -79,6 +88,57 @@
     document.body.appendChild(label);
     setTimeout(() => label.remove(), 900);
   };
+
+  // A round starts with the first hit and ends when a gif gets away untouched.
+  const gameOver = document.getElementById("game-over")!;
+  const gameOverScore = document.getElementById("game-over-score")!;
+  const gameOverBest = document.getElementById("game-over-best")!;
+  const gameOverStatus = document.getElementById("game-over-status")!;
+  const shareButton = document.getElementById("game-over-share")!;
+  let finalScore = 0;
+
+  const endRound = () => {
+    if (score === 0) return;
+    finalScore = score;
+    const isRecord = score >= best;
+    score = 0;
+    combo = 0;
+    lastHitAt = undefined;
+    hitTimes = [];
+    scoreBoard.hidden = true;
+    gameOverScore.textContent = formatScore(finalScore);
+    gameOverBest.textContent = isRecord ? "¡Nuevo récord! 🏆" : `Tu récord: ${formatScore(best)}`;
+    gameOverStatus.textContent = "";
+    gameOver.hidden = false;
+    shareButton.focus({ preventScroll: true });
+  };
+
+  const closeGameOver = () => {
+    gameOver.hidden = true;
+  };
+
+  shareButton.addEventListener("click", async () => {
+    const text = buildScoreShareText(finalScore);
+    const url = window.location.href.split("#")[0];
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "¿Cuánto falta para Navidad?", text, url });
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") gameOverStatus.textContent = "No se pudo compartir 😢";
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      gameOverStatus.textContent = "¡Copiado! Pégalo en el grupo de la familia 📋";
+    } catch {
+      gameOverStatus.textContent = "No se pudo copiar el puntaje 😢";
+    }
+  });
+  document.getElementById("game-over-again")!.addEventListener("click", closeGameOver);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeGameOver();
+  });
   // Gifs only dance while the music plays.
   let musicPlaying = false;
 
@@ -159,7 +219,10 @@
 
   const startLifetime = (gif: HTMLImageElement, entry: Entry, ms: number) => {
     entry.endsAt = Date.now() + ms;
-    entry.timer = window.setTimeout(() => remove(gif, "leaving"), ms);
+    entry.timer = window.setTimeout(() => {
+      remove(gif, "leaving");
+      endRound();
+    }, ms);
   };
 
   // Animated images cannot be paused, so a frozen gif shows a still of its current frame.
@@ -204,7 +267,7 @@
     container.appendChild(gif);
     const entry: Entry = { src, timer: 0, endsAt: 0, remaining: 0, bornAt: Date.now() };
     active.set(gif, entry);
-    startLifetime(gif, entry, between(LIFETIME_MS));
+    startLifetime(gif, entry, between(lifetimeRange(recentHits())));
     requestAnimationFrame(() => gif.classList.add("visible"));
   };
 

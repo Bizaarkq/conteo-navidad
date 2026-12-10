@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMaxGifs, pickGif, spawnDelayRange } from "./gifs.js";
+import { computeMaxGifs, lifetimeRange, pickGif, spawnDelayRange } from "./gifs.js";
 
 test("computeMaxGifs scales with the viewport and stays within bounds", () => {
   assert.equal(computeMaxGifs(375, 667, 10), 2); // small phone
@@ -35,4 +35,23 @@ test("spawnDelayRange never spawns faster than a sane minimum", () => {
   const [min, max] = spawnDelayRange(1000);
   assert.ok(min >= 150, `min ${min}`);
   assert.ok(max >= 300, `max ${max}`);
+});
+
+test("lifetimeRange keeps gifs on screen for the usual time with no recent hits", () => {
+  assert.deepEqual(lifetimeRange(0), [4000, 7000]);
+});
+
+test("lifetimeRange makes gifs leave sooner the more were hit recently", () => {
+  let previous = lifetimeRange(0);
+  for (const hits of [1, 2, 4, 8]) {
+    const range = lifetimeRange(hits);
+    assert.ok(range[0] < previous[0] && range[1] < previous[1], `${hits} hits does not leave sooner`);
+    previous = range;
+  }
+});
+
+test("lifetimeRange always leaves enough time to aim", () => {
+  const [min, max] = lifetimeRange(1000);
+  assert.ok(min >= 1200, `min ${min}`);
+  assert.ok(max >= 2000, `max ${max}`);
 });
