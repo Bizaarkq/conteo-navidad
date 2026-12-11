@@ -18,7 +18,7 @@
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
   import { findHit, freeSpot, laneLayout } from "../lib/gallery.js";
-  import { computeMaxGifs, lifetimeRange, pickGif, placeGif, spawnDelayRange } from "../lib/gifs.js";
+  import { computeMaxGifs, gifSizeRange, lifetimeRange, pickGif, placeGif, spawnDelayRange } from "../lib/gifs.js";
   import {
     buildScoreShareText,
     formatScore,
@@ -482,7 +482,7 @@
   let hitTimes: number[] = [];
   let musicPlaying = false;
 
-  const gifSize = () => (window.innerWidth < 768 ? 96 : 150);
+  const gifSize = () => Math.round(between(gifSizeRange(window.innerWidth)));
 
   const recentHits = () => {
     const now = Date.now();
@@ -529,14 +529,19 @@
 
   // Gifs must not appear behind what sits above them (the music player, the score), or they can't be hit.
   const BLOCKING_IDS = ["yt-panel", "snow-score", "round-result"];
-  const blockedAreas = () =>
-    BLOCKING_IDS.map((id) => document.getElementById(id))
+  const blockedAreas = () => [
+    ...BLOCKING_IDS.map((id) => document.getElementById(id))
       .filter((element): element is HTMLElement => !!element && !element.hidden)
-      .map((element) => element.getBoundingClientRect());
+      .map((element) => element.getBoundingClientRect()),
+    // ...nor on top of the other gifs.
+    ...[...active.keys()].map((gif) => gif.getBoundingClientRect()),
+  ];
 
   const spawn = () => {
     const size = gifSize();
     const spot = placeGif({ size, width: window.innerWidth, height: window.innerHeight, blocked: blockedAreas() });
+    // No room right now: try again on the next turn.
+    if (!spot) return;
     const info = pickGif(GIFS, new Set([...active.values()].map((entry) => entry.info.src)));
     const gif = document.createElement("div");
     gif.className = `dancing-gif tier-${info.tier}`;

@@ -1,12 +1,16 @@
-const AREA_PER_GIF = 300_000;
-const MIN_GIFS = 2;
-const MAX_GIFS = 8;
+const AREA_PER_GIF = 60_000;
+const MIN_GIFS = 3;
+const MAX_GIFS = 5;
+const PHONE_WIDTH = 768;
 
 /** How many gifs fit on screen at once for the given viewport. */
 export const computeMaxGifs = (width, height, available) => {
   const byArea = Math.floor((width * height) / AREA_PER_GIF);
   return Math.min(available, MAX_GIFS, Math.max(MIN_GIFS, byArea));
 };
+
+/** Gif sizes in px: smaller on phones, each gif picks its own within the range. */
+export const gifSizeRange = (width) => (width < PHONE_WIDTH ? [80, 112] : [120, 170]);
 
 /**
  * Picks a gif at random, each as likely as its `weight`, preferring the ones not on screen.
@@ -44,7 +48,7 @@ export const lifetimeRange = (recentHits) => {
   return BASE_LIFETIME.map((time, i) => Math.max(MIN_LIFETIME[i], time * factor));
 };
 
-const PLACE_ATTEMPTS = 30;
+const PLACE_ATTEMPTS = 100;
 const PLACE_MARGIN = 8;
 
 const hits = (x, y, size, rect) =>
@@ -55,7 +59,8 @@ const hits = (x, y, size, rect) =>
 
 /**
  * A random spot for a gif of `size` inside the screen that stays clear of the `blocked`
- * rectangles ({ left, right, top, bottom }), such as the music player it would hide behind.
+ * rectangles ({ left, right, top, bottom }): the music player it would hide behind and the
+ * other gifs. `null` when there is no room, so gifs never pile on top of each other.
  */
 export const placeGif = ({ size, width, height, blocked }, random = Math.random) => {
   const maxX = Math.max(0, width - size);
@@ -65,7 +70,5 @@ export const placeGif = ({ size, width, height, blocked }, random = Math.random)
     const y = random() * maxY;
     if (!blocked.some((rect) => hits(x, y, size, rect))) return { x, y };
   }
-  // Crowded screen: fall back to the band above everything that is blocked.
-  const top = Math.min(height, ...blocked.map((rect) => rect.top - PLACE_MARGIN));
-  return { x: random() * maxX, y: random() * Math.max(0, top - size) };
+  return null;
 };

@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMaxGifs, lifetimeRange, pickGif, placeGif, spawnDelayRange } from "./gifs.js";
+import { computeMaxGifs, gifSizeRange, lifetimeRange, pickGif, placeGif, spawnDelayRange } from "./gifs.js";
 
 test("computeMaxGifs scales with the viewport and stays within bounds", () => {
-  assert.equal(computeMaxGifs(375, 667, 10), 2); // small phone
-  assert.equal(computeMaxGifs(1920, 1080, 10), 6); // desktop
-  assert.equal(computeMaxGifs(5000, 3000, 10), 8); // capped
+  assert.equal(computeMaxGifs(375, 667, 10), 4); // small phone
+  assert.equal(computeMaxGifs(390, 844, 10), 5); // phone
+  assert.equal(computeMaxGifs(1920, 1080, 10), 5); // desktop: capped at five
+  assert.equal(computeMaxGifs(320, 480, 10), 3); // tiny screen still gets a few
   assert.equal(computeMaxGifs(1920, 1080, 3), 3); // never more than available
 });
 
@@ -99,4 +100,30 @@ test("placeGif still uses the free sides next to a narrow player", () => {
     if (spot.y + 150 > 600) besideIt++;
   }
   assert.ok(besideIt > 0, "no gif ever used the space beside the player");
+});
+
+test("gifSizeRange is smaller on phones than on desktop", () => {
+  assert.deepEqual(gifSizeRange(390), [80, 112]);
+  assert.deepEqual(gifSizeRange(767), [80, 112]);
+  assert.deepEqual(gifSizeRange(768), [120, 170]);
+  assert.deepEqual(gifSizeRange(1440), [120, 170]);
+});
+
+test("placeGif keeps five gifs apart on a phone", () => {
+  const dock = { left: 0, right: 390, top: 618, bottom: 844 };
+  for (let round = 0; round < 50; round++) {
+    const placed = [];
+    for (let i = 0; i < 5; i++) {
+      const size = 112;
+      const spot = placeGif({ size, width: 390, height: 844, blocked: [dock, ...placed] });
+      assert.ok(spot, "no room for five gifs");
+      for (const other of placed) assert.ok(!overlaps({ ...spot, size }, other), "two gifs overlap");
+      placed.push({ left: spot.x, right: spot.x + size, top: spot.y, bottom: spot.y + size });
+    }
+  }
+});
+
+test("placeGif gives up instead of overlapping when there is no room", () => {
+  const everything = { left: 0, right: 390, top: 0, bottom: 844 };
+  assert.equal(placeGif({ size: 96, width: 390, height: 844, blocked: [everything] }), null);
 });
