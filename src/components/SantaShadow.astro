@@ -1,10 +1,30 @@
 ---
 import { asset } from "../lib/asset.js";
+
+// The shadow artwork is cut between its figures (in its own pixels) so each reindeer can gallop.
+const ART_WIDTH = 1209;
+const CUTS = [0, 322, 569, 788, 1010, ART_WIDTH];
+const pieces = CUTS.slice(0, -1).map((left, i) => {
+  const width = CUTS[i + 1] - left;
+  return {
+    reindeer: i > 0,
+    style: [
+      `left: ${(left / ART_WIDTH) * 100}%`,
+      `width: ${(width / ART_WIDTH) * 100}%`,
+      `background-size: ${(ART_WIDTH / width) * 100}% 100%`,
+      `background-position-x: ${(left / (ART_WIDTH - width)) * 100}%`,
+      `animation-delay: ${-i * 0.11}s`,
+    ].join("; "),
+  };
+});
+const art = `url(${asset("assets/santa-shadow.webp")})`;
 ---
 
 <div class="santa-sky" aria-hidden="true">
   <div id="santa-flight" class="santa-flight" hidden>
-    <img class="santa-shadow" src={asset("assets/santa-shadow.webp")} alt="" width="1209" height="267" decoding="async" />
+    <div class="santa-shadow" style={`--santa-art: ${art}`}>
+      {pieces.map(({ reindeer, style }) => <span class:list={["santa-piece", { "santa-reindeer": reindeer }]} style={style} />)}
+    </div>
   </div>
 </div>
 

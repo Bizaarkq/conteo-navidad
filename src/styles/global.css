@@ -214,11 +214,28 @@ html.shovel * {
 }
 
 .santa-shadow {
-  display: block;
-  width: 100%;
-  height: auto;
+  position: relative;
+  aspect-ratio: 1209 / 267;
   opacity: 0.9;
   filter: blur(0.8px) drop-shadow(0 0 8px rgba(0, 0, 0, 0.5));
+}
+
+.santa-piece {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-image: var(--santa-art);
+  background-repeat: no-repeat;
+}
+
+/* Only the reindeer move: up and down, each a little behind the one in front, as if galloping */
+.santa-reindeer {
+  animation: reindeer-gallop 0.45s ease-in-out infinite;
+}
+
+@keyframes reindeer-gallop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5%); }
 }
 
 /* Dancing gifs */
