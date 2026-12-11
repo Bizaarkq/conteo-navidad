@@ -367,6 +367,35 @@ html.shovel * {
   display: none;
 }
 
+/* Phones: a smaller card above the music player, so it never covers the countdown */
+@media (max-width: 767px) {
+  .round-result {
+    top: auto;
+    bottom: var(--result-bottom, 16px);
+    right: 10px;
+    min-width: 0;
+    padding: 6px 12px;
+    border-radius: 12px;
+  }
+
+  .round-result .round-result-title {
+    font-size: 0.85rem;
+  }
+
+  .round-result .round-result-score {
+    font-size: 1.35rem;
+  }
+
+  .round-result .round-result-best,
+  .round-result .round-result-hint {
+    font-size: 0.72rem;
+  }
+
+  .round-result .round-result-hint {
+    margin-top: 2px;
+  }
+}
+
 /* Still hidden while the big final score shrinks into it */
 .round-result.waiting {
   visibility: hidden;

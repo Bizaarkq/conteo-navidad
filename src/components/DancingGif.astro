@@ -220,7 +220,15 @@
   // The final score first fills the middle of the screen, then shrinks into the result card.
   const FINALE_HOLD_MS = 1500;
   const FINALE_SHRINK_MS = 650;
+  // On phones the card sits just above the music player, clear of the countdown.
+  const placeResult = () => {
+    const dock = document.getElementById("yt-panel");
+    const dockTop = dock && !dock.hidden ? dock.getBoundingClientRect().top : window.innerHeight;
+    result.style.setProperty("--result-bottom", `${Math.round(window.innerHeight - dockTop + 10)}px`);
+  };
+
   const showFinale = (title: string, points: number, done: () => void) => {
+    placeResult();
     result.hidden = false;
     if (reducedMotion) {
       restoreLanding();
