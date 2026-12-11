@@ -198,10 +198,60 @@
     resultBest.textContent = isRecord ? "¡Nuevo récord! 🏆" : `Récord: ${formatScore(best)}`;
     resultHint.textContent = "Toca para compartir 📤";
     result.setAttribute("aria-label", `${resultTitle.textContent} ${resultScore.textContent}. Compartir puntaje`);
-    result.hidden = false;
     clearTimeout(resultTimer);
-    resultTimer = window.setTimeout(() => (result.hidden = true), RESULT_VISIBLE_MS);
+    showFinale(resultTitle.textContent ?? "", finalScore, () => {
+      resultTimer = window.setTimeout(() => (result.hidden = true), RESULT_VISIBLE_MS);
+    });
     scheduleFill();
+  };
+
+  // The final score first fills the middle of the screen, then shrinks into the result card.
+  const FINALE_HOLD_MS = 1500;
+  const FINALE_SHRINK_MS = 650;
+  const showFinale = (title: string, points: number, done: () => void) => {
+    result.hidden = false;
+    if (reducedMotion) {
+      restoreLanding();
+      done();
+      return;
+    }
+    result.classList.add("waiting");
+    const finale = document.createElement("div");
+    finale.className = "score-finale";
+    finale.setAttribute("aria-hidden", "true");
+    const heading = document.createElement("span");
+    heading.className = "score-finale-title";
+    heading.textContent = title;
+    const number = document.createElement("span");
+    number.className = "score-finale-number";
+    number.textContent = formatScore(points);
+    const unit = document.createElement("span");
+    unit.className = "score-finale-unit";
+    unit.textContent = "puntos";
+    finale.append(heading, number, unit);
+    document.body.appendChild(finale);
+
+    setTimeout(() => {
+      const from = finale.getBoundingClientRect();
+      const to = result.getBoundingClientRect();
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+      const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+      const scale = Math.min(to.width / from.width, to.height / from.height);
+      finale
+        .animate(
+          [
+            { transform: "translate(-50%, -50%)", opacity: 1 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${scale})`, opacity: 0.2 },
+          ],
+          { duration: FINALE_SHRINK_MS, easing: "cubic-bezier(0.6, 0, 0.3, 1)", fill: "forwards" },
+        )
+        .finished.then(() => {
+          finale.remove();
+          result.classList.remove("waiting");
+          restoreLanding();
+          done();
+        });
+    }, FINALE_HOLD_MS);
   };
 
   result.addEventListener("click", async () => {
@@ -403,7 +453,12 @@
       gallery.replaceChildren();
       lanes = [];
     }, 350);
-    document.body.classList.remove("gallery-on");
+  };
+
+  // The landing page comes back (the countdown grows to its place) once the final score has shrunk away.
+  // Not if a new round already started meanwhile.
+  const restoreLanding = () => {
+    if (!round) document.body.classList.remove("gallery-on");
   };
 
   // ---- Loose gifs: they dance around the page while the music plays, until a round starts.
