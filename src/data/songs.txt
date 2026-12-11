@@ -1,0 +1,15 @@
+# Christmas playlist: one YouTube entry per line.
+#
+# A playlist link is read live: songs added to the playlist show up on the site
+# without a new deploy. It plays in shuffle mode.
+#   https://music.youtube.com/playlist?list=PLAYLIST_ID
+#
+# Single songs also work, as a full link or just the 11-character video id:
+#   https://www.youtube.com/watch?v=VIDEO_ID
+#   https://youtu.be/VIDEO_ID
+#   VIDEO_ID
+#
+# When a playlist is listed, the player uses it and ignores single songs.
+# Blank lines and lines starting with # are ignored.
+
+https://music.youtube.com/playlist?list=PLBSE21827cfA

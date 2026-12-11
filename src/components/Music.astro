@@ -1,4 +1,196 @@
-<!-- Agregar iframe debajo del texto "Para Navidad" -->
-<div id="spotify-embed-container">
-  <iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/2FNcAhEX0Q77C6pd3IT1Q6?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-</div>
+---
+import songsRaw from "../data/songs.txt?raw";
+import { parsePlaylistIds, parseSongIds } from "../lib/youtube.js";
+
+const songs = parseSongIds(songsRaw);
+const playlists = parsePlaylistIds(songsRaw);
+---
+
+{(songs.length > 0 || playlists.length > 0) && (
+  <div
+    id="music-player"
+    class="music-player"
+    data-songs={JSON.stringify(songs)}
+    data-playlists={JSON.stringify(playlists)}
+  >
+    <div id="yt-panel" class="yt-dock" hidden>
+      <button id="close-gift" class="icon-button yt-close" type="button" aria-label="Guardar el regalo y quitar la música">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="10" rx="1.5" />
+          <path d="M3 7h18v3H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7zM12 7c1.5-3 5-3.5 5-1.5S14 7 12 7z" />
+        </svg>
+      </button>
+      <div class="yt-frame"><div id="yt-player"></div></div>
+      <div class="yt-info">
+        <p class="yt-now">Sonando ahora</p>
+        <p id="yt-title" class="yt-title">Abriendo el regalo...</p>
+        <p id="yt-artist" class="yt-artist"></p>
+        <div class="yt-controls">
+          <button id="prev-song" class="icon-button" type="button" aria-label="Canción anterior">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5.5v13L8.5 12z" fill="currentColor" /><path d="M6 5.5v13" /></svg>
+          </button>
+          <button id="toggle-song" class="icon-button icon-button-primary" type="button" aria-label="Pausar música">
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" /></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+          </button>
+          <button id="next-song" class="icon-button" type="button" aria-label="Siguiente canción">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9.5-6.5z" fill="currentColor" /><path d="M18 5.5v13" /></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <button id="gift-button" class="gift-button" type="button" aria-label="Sorpresa: abrir el regalo">
+      <span class="gift-glow" aria-hidden="true"></span>
+      <span class="gift-sparkle gift-sparkle-a" aria-hidden="true">✨</span>
+      <span class="gift-sparkle gift-sparkle-b" aria-hidden="true">✨</span>
+      <span class="gift-icon" aria-hidden="true">🎁</span>
+    </button>
+  </div>
+)}
+
+<script>
+  import { burst } from "../lib/burst.js";
+  import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
+  import { createSongQueue } from "../lib/queue.js";
+  import { pickRandom } from "../lib/youtube.js";
+
+  const GIFT_OPEN_MS = 450;
+  const root = document.getElementById("music-player");
+
+  if (root) {
+    const songs: string[] = JSON.parse(root.dataset.songs ?? "[]");
+    const playlists: string[] = JSON.parse(root.dataset.playlists ?? "[]");
+    // A playlist is read live by YouTube, so songs added to it show up without a new deploy.
+    const playlistMode = playlists.length > 0;
+    const queue = createSongQueue(songs);
+
+    const gift = document.getElementById("gift-button")!;
+    const panel = document.getElementById("yt-panel")!;
+    const toggle = document.getElementById("toggle-song")!;
+    const title = document.getElementById("yt-title")!;
+    const artist = document.getElementById("yt-artist")!;
+    let player: any = null;
+    let failures = 0;
+    let apiReady: Promise<void> | null = null;
+
+    const loadApi = () => {
+      apiReady ??= new Promise((resolve) => {
+        (window as any).onYouTubeIframeAPIReady = () => resolve();
+        const script = document.createElement("script");
+        script.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(script);
+      });
+      return apiReady;
+    };
+
+    const setPlaying = (playing: boolean) => {
+      toggle.classList.toggle("is-playing", playing);
+      toggle.setAttribute("aria-label", playing ? "Pausar música" : "Reproducir música");
+      document.body.classList.toggle("music-playing", playing);
+      window.dispatchEvent(new CustomEvent(MUSIC_STATE, { detail: { playing } }));
+    };
+
+    const showNowPlaying = () => {
+      const data = player.getVideoData?.() ?? {};
+      if (data.title) title.textContent = data.title;
+      // Auto-generated music channels are named "<Artist> - Topic".
+      artist.textContent = (data.author ?? "").replace(/ - Topic$/, "");
+    };
+
+    const songCount = () => (playlistMode ? player.getPlaylist()?.length ?? 1 : songs.length);
+
+    const nextSong = () => (playlistMode ? player.nextVideo() : player.loadVideoById(queue.next()));
+    const previousSong = () =>
+      playlistMode ? player.previousVideo() : player.loadVideoById(queue.previous());
+
+    const startPlaylistAtRandom = (target: any) => {
+      target.setShuffle(true);
+      target.setLoop(true);
+      const total = target.getPlaylist()?.length ?? 0;
+      if (total > 1) target.playVideoAt(Math.floor(Math.random() * total));
+      else target.playVideo();
+    };
+
+    const createPlayer = async () => {
+      await loadApi();
+      const YT = (window as any).YT;
+      const source = playlistMode
+        ? { playerVars: { listType: "playlist", list: pickRandom(playlists, null) } }
+        : { videoId: queue.next() };
+
+      player = new YT.Player("yt-player", {
+        // YouTube requires embedded players of at least 200x200 that stay visible.
+        width: 200,
+        height: 200,
+        ...source,
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...source.playerVars },
+        events: {
+          onReady: (event: any) =>
+            playlistMode ? startPlaylistAtRandom(event.target) : event.target.playVideo(),
+          onStateChange: (event: any) => {
+            const playing = event.data === YT.PlayerState.PLAYING;
+            if (playing) {
+              failures = 0;
+              showNowPlaying();
+            }
+            // Buffering between songs is not a pause: keep the party going.
+            if (event.data !== YT.PlayerState.BUFFERING) setPlaying(playing);
+            // Playlists advance on their own; single songs need the next one picked.
+            if (event.data === YT.PlayerState.ENDED && !playlistMode) nextSong();
+          },
+          // Removed or non-embeddable videos: skip them, but stop after trying the whole list.
+          onError: () => {
+            failures += 1;
+            if (failures < songCount()) nextSong();
+            else setPlaying(false);
+          },
+        },
+      });
+    };
+
+    const giftCentre = () => {
+      const rect = gift.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    };
+
+    let opening = false;
+    gift.addEventListener("click", () => {
+      if (opening) return;
+      opening = true;
+      // The first time, start loading YouTube right away while the gift opens; later, resume.
+      if (player) player.playVideo?.();
+      else createPlayer();
+      gift.classList.add("opening");
+      setTimeout(() => {
+        const { x, y } = giftCentre();
+        burst(x, y, { emojis: ["🎉", "🎊", "✨", "⭐"], count: 14, spread: 70 });
+        window.dispatchEvent(new CustomEvent(GIFT_OPENED, { detail: { x, y } }));
+        gift.hidden = true;
+        gift.classList.remove("opening");
+        panel.hidden = false;
+        document.body.classList.add("player-open");
+        opening = false;
+      }, GIFT_OPEN_MS);
+    });
+
+    // Closing the gift puts everything back inside: the music stops and only the countdown stays.
+    document.getElementById("close-gift")!.addEventListener("click", () => {
+      player?.pauseVideo?.();
+      setPlaying(false);
+      panel.hidden = true;
+      document.body.classList.remove("player-open");
+      gift.hidden = false;
+      gift.focus({ preventScroll: true });
+      window.dispatchEvent(new CustomEvent(GIFT_CLOSED, { detail: giftCentre() }));
+    });
+
+    toggle.addEventListener("click", () => {
+      if (!player) return;
+      const YT = (window as any).YT;
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
+      else player.playVideo();
+    });
+    document.getElementById("next-song")!.addEventListener("click", () => player && nextSong());
+    document.getElementById("prev-song")!.addEventListener("click", () => player && previousSong());
+  }
+</script>

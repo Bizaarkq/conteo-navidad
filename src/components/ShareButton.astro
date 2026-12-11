@@ -1,0 +1,32 @@
+<button id="share-button" class="action-button share-button" type="button">
+  <span aria-hidden="true">📤</span> Compartir
+</button>
+
+<script>
+  import { getCountdown } from "../lib/countdown.js";
+  import { buildShareText } from "../lib/share.js";
+
+  const toast = (message: string) =>
+    window.dispatchEvent(new CustomEvent("toast", { detail: message }));
+
+  document.getElementById("share-button")!.addEventListener("click", async () => {
+    const text = buildShareText(getCountdown(new Date()));
+    const url = window.location.href.split("#")[0];
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "¿Cuánto falta para Navidad?", text, url });
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") toast("No se pudo compartir 😢");
+      }
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      toast("¡Copiado! Pégalo en el grupo de la familia 📋");
+    } catch {
+      toast("No se pudo copiar el enlace 😢");
+    }
+  });
+</script>

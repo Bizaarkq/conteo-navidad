@@ -1,48 +1,336 @@
-<div id="snow-container"></div>
+<canvas id="snow-canvas" aria-hidden="true"></canvas>
 
 <script>
-  // Generar copos de nieve
-  const createSnowflakes = () => {
-    const snowContainer = document.getElementById("snow-container");
+  import { ELF_FRAMES, ELF_PALETTE } from "../lib/elf-sprite.js";
+  import { shouldCallHelpers } from "../lib/helpers.js";
+  import { addSnow, createPile, settle, shovel, total } from "../lib/snowpile.js";
 
-    const wrapper = document.createElement("div");
-    wrapper.classList.add("snowflake-wrapper");
+  const canvas = document.getElementById("snow-canvas") as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d")!;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const snowflake = document.createElement("div");
-    snowflake.classList.add("snowflake");
-    snowflake.textContent = "❄";
+  // Ground snow: one column every few pixels, growing while the page stays open.
+  const COLUMN_WIDTH = 4;
+  const SNOW_PER_RADIUS = 4.5;
+  const MAX_SLOPE = 2.5;
+  const SHOVEL_RADIUS = 7;
+  const SHOVEL_DEPTH = 20;
+  // Matches the rounded top corners of the music dock (.yt-dock border-radius).
+  const DOCK_CORNER_RADIUS = 18;
 
-    // Configuración inicial
-    const size = Math.random() * 1.5 + 0.5; // Tamaño aleatorio
-    wrapper.style.left = `${Math.random() * 100}vw`; // Posición horizontal inicial
-    wrapper.style.animationDuration = `${3 + size * 2}s`; // Duración basada en el tamaño
-    snowflake.style.fontSize = `${size}rem`;
+  // Santa's helpers: elves that come out to shovel when nobody clears the snow.
+  const ELF_SCALE = 3;
+  const ELF_WIDTH = 16 * ELF_SCALE;
+  const ELF_HEIGHT = 17 * ELF_SCALE;
+  const ELF_COUNT = 3;
+  const ELF_GAP = 70;
+  const ELF_SPEED = 95;
+  const ELF_SHOVEL_RADIUS = 4;
+  const ELF_STEP_SECONDS = 0.14;
 
-    // Agregar el copo al contenedor
-    wrapper.appendChild(snowflake);
-    snowContainer.appendChild(wrapper);
+  type Elf = { x: number; y: number; landed: boolean };
 
-    // Eliminar el copo tras su animación
-    const duration = parseFloat(wrapper.style.animationDuration) * 1000;
-    setTimeout(() => {
-      wrapper.remove();
-    }, duration);
+  const renderElfFrames = () =>
+    ELF_FRAMES.map((rows) => {
+      const sprite = document.createElement("canvas");
+      sprite.width = ELF_WIDTH;
+      sprite.height = ELF_HEIGHT;
+      const spriteCtx = sprite.getContext("2d")!;
+      rows.forEach((row, y) =>
+        [...row].forEach((pixel, x) => {
+          if (pixel === ".") return;
+          spriteCtx.fillStyle = ELF_PALETTE[pixel as keyof typeof ELF_PALETTE];
+          spriteCtx.fillRect(x * ELF_SCALE, y * ELF_SCALE, ELF_SCALE, ELF_SCALE);
+        }),
+      );
+      return sprite;
+    });
+  const elfFrames = renderElfFrames();
+
+  type Flake = { x: number; y: number; r: number; speed: number; sway: number; phase: number };
+  type Spray = { x: number; y: number; vx: number; vy: number; r: number; life: number };
+
+  let width = 0;
+  let height = 0;
+  // The music dock, when open, is a roof the snow can pile on.
+  let dock: { left: number; right: number; top: number } | null = null;
+  let flakes: Flake[] = [];
+  let spray: Spray[] = [];
+  let pile = createPile(0, 0);
+  // Height of the ground under each column, so snow slides off the dock onto the floor.
+  let base = new Float64Array(0);
+  let wind = 0;
+  let targetWind = 0;
+  let frame = 0;
+  let last = 0;
+  let lastPointerX = 0;
+  let lastShovelAt = Date.now();
+  let elves: Elf[] = [];
+  let elfDirection = -1;
+  let elfClock = 0;
+  let helperCheck = 0;
+
+  const createFlake = (randomY: boolean): Flake => {
+    const r = Math.random() * 2.6 + 0.8;
+    return {
+      x: Math.random() * width,
+      y: randomY ? Math.random() * height : -r * 2,
+      r,
+      speed: 25 + r * 22,
+      sway: Math.random() * 18 + 6,
+      phase: Math.random() * Math.PI * 2,
+    };
   };
 
-  // Generar copos periódicamente
-  setInterval(createSnowflakes, 100);
+  // Snow lands on the dock where there is one (following its rounded corners),
+  // otherwise on the bottom of the screen.
+  const groundAt = (column: number) => {
+    const x = column * COLUMN_WIDTH;
+    if (!dock || x < dock.left || x > dock.right) return height;
+    const fromEdge = Math.min(x - dock.left, dock.right - x);
+    if (fromEdge >= DOCK_CORNER_RADIUS) return dock.top;
+    const inset = DOCK_CORNER_RADIUS - fromEdge;
+    return dock.top + DOCK_CORNER_RADIUS - Math.sqrt(DOCK_CORNER_RADIUS ** 2 - inset ** 2);
+  };
 
-  // Movimiento según el mouse
-  document.addEventListener("mousemove", (e) => {
-    const snowflakes = document.querySelectorAll(".snowflake");
-    const screenWidth = window.innerWidth;
-    const mouseX = e.clientX;
+  const updateGround = () => {
+    const panel = document.getElementById("yt-panel");
+    if (!panel || panel.hidden) {
+      dock = null;
+    } else {
+      const rect = panel.getBoundingClientRect();
+      dock = { left: rect.left, right: rect.right, top: rect.top };
+    }
+    base = new Float64Array(pile.heights.length);
+    for (let i = 0; i < base.length; i++) base[i] = height - groundAt(i);
+  };
 
-    // Calcular desplazamiento relativo al mouse
-    const offset = ((screenWidth / 2) - mouseX) / screenWidth * 100
+  const resizePile = () => {
+    const columns = Math.ceil(width / COLUMN_WIDTH) + 1;
+    const next = createPile(columns, Math.min(height * 0.15, 120));
+    const previous = pile.heights;
+    for (let i = 0; i < columns && previous.length > 0; i++) {
+      const source = previous[Math.floor((i * previous.length) / columns)];
+      next.heights[i] = Math.min(next.maxHeight, source);
+    }
+    pile = next;
+  };
 
-    snowflakes.forEach((snowflake) => {
-      snowflake.style.transform = `translateX(${offset}px)`; // Solo aplica movimiento horizontal
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const target = Math.round(Math.min(220, Math.max(40, (width * height) / 9000)));
+    while (flakes.length < target) flakes.push(createFlake(true));
+    flakes.length = target;
+    resizePile();
+    updateGround();
+  };
+
+  const columnAt = (x: number) =>
+    Math.min(pile.heights.length - 1, Math.max(0, Math.floor(x / COLUMN_WIDTH)));
+
+  const drawPile = () => {
+    const { heights } = pile;
+    if (!heights.some((value) => value > 0.5)) return;
+
+    const gradient = ctx.createLinearGradient(0, height - pile.maxHeight * 2, 0, height);
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(1, "#d6e4f2");
+
+    ctx.beginPath();
+    ctx.moveTo(0, groundAt(0));
+    for (let i = 0; i < heights.length; i++) ctx.lineTo(i * COLUMN_WIDTH, groundAt(i) - heights[i]);
+    for (let i = heights.length - 1; i >= 0; i--) ctx.lineTo(i * COLUMN_WIDTH, groundAt(i));
+    ctx.closePath();
+    ctx.fillStyle = gradient;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
+    ctx.shadowBlur = 8;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  };
+
+  const surfaceAt = (column: number) => groundAt(column) - pile.heights[column];
+
+  const callHelpers = () => {
+    elfDirection = -elfDirection;
+    const startX = elfDirection > 0 ? -ELF_WIDTH : width + ELF_WIDTH;
+    elves = Array.from({ length: ELF_COUNT }, (_, i) => {
+      const x = startX - elfDirection * i * ELF_GAP;
+      return { x, y: height, landed: false };
     });
+  };
+
+  // Each elf walks on the snow, digging the column in front of it down to the ground.
+  const moveElves = (dt: number) => {
+    elfClock += dt;
+    for (const elf of elves) {
+      elf.x += elfDirection * ELF_SPEED * dt;
+      const shovelX = elf.x + elfDirection * ELF_WIDTH * 0.45;
+      if (shovelX >= 0 && shovelX <= width) {
+        const column = columnAt(shovelX);
+        const surface = surfaceAt(column);
+        const removed = shovel(pile, column, ELF_SHOVEL_RADIUS, 0);
+        if (removed > 0 && Math.random() < 0.6) {
+          spray.push({
+            x: shovelX,
+            y: surface,
+            vx: -elfDirection * (60 + Math.random() * 120),
+            vy: -(200 + Math.random() * 200),
+            r: Math.random() * 2 + 1,
+            life: 0.9,
+          });
+        }
+      }
+      const feet = surfaceAt(columnAt(Math.min(width, Math.max(0, elf.x))));
+      // Elves climb onto the music dock and hop down from it rather than teleporting.
+      elf.y = elf.landed ? elf.y + (feet - elf.y) * Math.min(1, dt * 10) : feet;
+      elf.landed = true;
+    }
+    const gone = elves.every((elf) =>
+      elfDirection > 0 ? elf.x > width + ELF_WIDTH : elf.x < -ELF_WIDTH,
+    );
+    if (gone) {
+      elves = [];
+      lastShovelAt = Date.now();
+    }
+  };
+
+  const drawElves = () => {
+    const frame = elfFrames[Math.floor(elfClock / ELF_STEP_SECONDS) % elfFrames.length];
+    ctx.imageSmoothingEnabled = false;
+    elves.forEach((elf, i) => {
+      const bounce = Math.floor(elfClock / ELF_STEP_SECONDS + i) % 2 === 0 ? 0 : -2;
+      ctx.save();
+      ctx.translate(Math.round(elf.x), Math.round(elf.y - ELF_HEIGHT + 2 + bounce));
+      ctx.scale(elfDirection, 1);
+      ctx.drawImage(frame, -ELF_WIDTH / 2, 0);
+      ctx.restore();
+    });
+  };
+
+  const draw = () => {
+    ctx.clearRect(0, 0, width, height);
+    drawPile();
+    drawElves();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.beginPath();
+    for (const flake of flakes) {
+      ctx.moveTo(flake.x + flake.r, flake.y);
+      ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+    }
+    for (const bit of spray) {
+      ctx.moveTo(bit.x + bit.r, bit.y);
+      ctx.arc(bit.x, bit.y, bit.r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  };
+
+  const step = (time: number) => {
+    const dt = Math.min((time - last) / 1000, 0.05);
+    last = time;
+    wind += (targetWind - wind) * 0.03;
+
+    for (let i = 0; i < flakes.length; i++) {
+      const flake = flakes[i];
+      flake.phase += dt;
+      flake.y += flake.speed * dt;
+      flake.x += (Math.sin(flake.phase) * flake.sway + wind * flake.r * 12) * dt;
+
+      const column = columnAt(flake.x);
+      if (flake.y >= groundAt(column) - pile.heights[column]) {
+        addSnow(pile, column, flake.r * SNOW_PER_RADIUS);
+        flakes[i] = createFlake(false);
+        continue;
+      }
+      if (flake.x > width + 10) flake.x = -10;
+      if (flake.x < -10) flake.x = width + 10;
+    }
+    settle(pile, MAX_SLOPE, base);
+
+    if (elves.length > 0) {
+      moveElves(dt);
+    } else if ((helperCheck += dt) > 1) {
+      helperCheck = 0;
+      const helpersNeeded = shouldCallHelpers({
+        averageHeight: total(pile) / Math.max(1, pile.heights.length),
+        maxHeight: pile.maxHeight,
+        idleMs: Date.now() - lastShovelAt,
+        helpersOut: elves.length > 0,
+      });
+      if (helpersNeeded) callHelpers();
+    }
+
+    for (const bit of spray) {
+      bit.vy += 900 * dt;
+      bit.x += bit.vx * dt;
+      bit.y += bit.vy * dt;
+      bit.life -= dt;
+    }
+    spray = spray.filter((bit) => bit.life > 0 && bit.y < height);
+
+    draw();
+    frame = requestAnimationFrame(step);
+  };
+
+  const start = () => {
+    cancelAnimationFrame(frame);
+    last = performance.now();
+    frame = requestAnimationFrame(step);
+  };
+
+  // Shovel: the pointer over the snow becomes a shovel and clears what it touches.
+  const onPointerMove = (event: PointerEvent) => {
+    const { clientX: x, clientY: y } = event;
+    targetWind = (x / width - 0.5) * 2;
+
+    const column = columnAt(x);
+    const ground = groundAt(column);
+    const surface = ground - pile.heights[column];
+    const overSnow = pile.heights[column] > 2 && y >= surface - 12 && y <= ground + 4;
+    document.documentElement.classList.toggle("shovel", overSnow);
+
+    if (overSnow) {
+      const level = Math.max(0, ground - y - SHOVEL_DEPTH);
+      const removed = shovel(pile, column, SHOVEL_RADIUS, level);
+      if (removed > 0) lastShovelAt = Date.now();
+      const direction = Math.sign(x - lastPointerX) || 1;
+      const count = Math.min(14, Math.ceil(removed / 25));
+      for (let i = 0; i < count; i++) {
+        spray.push({
+          x: x + (Math.random() - 0.5) * 20,
+          y: surface,
+          vx: direction * (80 + Math.random() * 160),
+          vy: -(180 + Math.random() * 220),
+          r: Math.random() * 2 + 1,
+          life: 0.9,
+        });
+      }
+    }
+    lastPointerX = x;
+  };
+
+  resize();
+  window.addEventListener("resize", () => {
+    resize();
+    if (reducedMotion) draw();
   });
+
+  if (reducedMotion) {
+    draw();
+  } else {
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) cancelAnimationFrame(frame);
+      else start();
+    });
+    // The dock slides in and out, so the ground is checked a few times a second.
+    setInterval(updateGround, 300);
+    start();
+  }
 </script>

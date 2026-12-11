@@ -1,0 +1,147 @@
+<div id="ornament-stage" class="ornament-stage" aria-hidden="true" hidden>
+  <div class="ornament-swing">
+    <svg id="ornament-svg" class="ornament" viewBox="0 0 295.75 295.75" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- The light stays still while the ball turns under it. -->
+        <radialGradient id="ornament-red" gradientUnits="userSpaceOnUse" cx="105" cy="130" r="200">
+          <stop offset="0" stop-color="#ffc2b8" />
+          <stop offset="0.25" stop-color="#ee2a2a" />
+          <stop offset="0.65" stop-color="#a50f16" />
+          <stop offset="1" stop-color="#4d0408" />
+        </radialGradient>
+        <radialGradient id="ornament-gold" gradientUnits="userSpaceOnUse" cx="105" cy="130" r="200">
+          <stop offset="0" stop-color="#fff6cf" />
+          <stop offset="0.3" stop-color="#ffd24a" />
+          <stop offset="0.7" stop-color="#c8860f" />
+          <stop offset="1" stop-color="#6e4204" />
+        </radialGradient>
+        <radialGradient id="ornament-dot" cx="0.35" cy="0.35" r="0.75">
+          <stop offset="0" stop-color="#ff9a8f" />
+          <stop offset="0.45" stop-color="#d8141e" />
+          <stop offset="1" stop-color="#6d0309" />
+        </radialGradient>
+        <clipPath id="ornament-band-clip">
+          <path d="M256.842,144.247c-29.815,17.761-68.276,27.503-108.966,27.503c-40.691,0-79.153-9.742-108.968-27.503 c-3.857,11.492-5.95,23.794-5.95,36.586c0,5.763,0.43,11.425,1.248,16.96c2.854,2.192,5.879,4.318,9.082,6.367 c27.817,17.792,64.961,27.59,104.588,27.59c39.626,0,76.768-9.798,104.586-27.59c3.203-2.049,6.228-4.175,9.082-6.367 c0.818-5.535,1.248-11.197,1.248-16.96C262.792,168.041,260.699,155.739,256.842,144.247z" />
+        </clipPath>
+      </defs>
+      <!-- Christmas ball by SVG Repo (svgrepo.com), recoloured red and gold; its band dots are redrawn to spin. -->
+      <!-- Outline so the ball stands out against the red background. -->
+      <g fill="url(#ornament-red)" stroke="#fff1b8" stroke-width="5" stroke-linejoin="round" paint-order="stroke">
+        <path d="M155.542,31V0h-16v31h-25v5.94v16.141v17.653c-30,9.13-55.505,30.58-69.574,58.578 c27.604,17.06,64.066,26.438,102.824,26.438c38.758,0,75.01-9.378,102.614-26.438c-14.068-27.998-38.865-49.449-69.865-58.578 V53.081V36.94V31H155.542z" />
+        <path fill="url(#ornament-gold)" d="M256.842,144.247c-29.815,17.761-68.276,27.503-108.966,27.503c-40.691,0-79.153-9.742-108.968-27.503 c-3.857,11.492-5.95,23.794-5.95,36.586c0,5.763,0.43,11.425,1.248,16.96c2.854,2.192,5.879,4.318,9.082,6.367 c27.817,17.792,64.961,27.59,104.588,27.59c39.626,0,76.768-9.798,104.586-27.59c3.203-2.049,6.228-4.175,9.082-6.367 c0.818-5.535,1.248-11.197,1.248-16.96C262.792,168.041,260.699,155.739,256.842,144.247z" />
+        <path d="M40.182,221.005c16.292,43.654,58.36,74.745,107.694,74.745c49.333,0,91.4-31.091,107.692-74.745 c-29.632,17.282-67.582,26.745-107.692,26.745C107.765,247.75,69.813,238.287,40.182,221.005z" />
+      </g>
+      <g id="ornament-dots" clip-path="url(#ornament-band-clip)" fill="url(#ornament-dot)"></g>
+    </svg>
+  </div>
+</div>
+<div class="party-lights" aria-hidden="true">
+  <span class="party-lights-layer"></span>
+  <span class="party-lights-layer party-lights-layer-b"></span>
+  <span class="party-lights-layer party-lights-beams"></span>
+</div>
+
+<script>
+  import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
+  import { visibleDots } from "../lib/ornament.js";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const DOT_COUNT = 11;
+  const TURN_SECONDS = 5;
+  // The middle band of the artwork, in its own viewBox units.
+  const BAND = { cx: 147.875, radius: 112, edgeY: 166, frontY: 202, dotRadius: 16 };
+
+  const stage = document.getElementById("ornament-stage")!;
+  const svg = document.getElementById("ornament-svg")!;
+  const dotsGroup = document.getElementById("ornament-dots")!;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const ellipses = Array.from({ length: DOT_COUNT }, () => {
+    const ellipse = document.createElementNS(SVG_NS, "ellipse");
+    dotsGroup.appendChild(ellipse);
+    return ellipse;
+  });
+
+  // Half a spacing puts the dots symmetric around the front, like the original artwork.
+  let angle = Math.PI / DOT_COUNT;
+  let frame = 0;
+  let last = 0;
+
+  const render = () => {
+    const dots = visibleDots(angle, DOT_COUNT, BAND);
+    ellipses.forEach((ellipse, i) => {
+      const dot = dots[i];
+      ellipse.style.display = dot ? "" : "none";
+      if (!dot) return;
+      ellipse.setAttribute("cx", dot.x.toFixed(2));
+      ellipse.setAttribute("cy", dot.y.toFixed(2));
+      ellipse.setAttribute("rx", dot.rx.toFixed(2));
+      ellipse.setAttribute("ry", String(dot.ry));
+      // Dots near the edge face away from the light.
+      ellipse.setAttribute("opacity", (0.45 + 0.55 * dot.facing).toFixed(2));
+    });
+  };
+
+  // Spins on its own axis: a full turn every few seconds, only while the music plays.
+  const spin = (time: number) => {
+    angle = (angle + ((time - last) / 1000) * ((Math.PI * 2) / TURN_SECONDS)) % (Math.PI * 2);
+    last = time;
+    render();
+    frame = requestAnimationFrame(spin);
+  };
+
+  render();
+  window.addEventListener(MUSIC_STATE, (event) => {
+    const { playing } = (event as CustomEvent<{ playing: boolean }>).detail;
+    cancelAnimationFrame(frame);
+    if (playing && !reducedMotion) {
+      last = performance.now();
+      frame = requestAnimationFrame(spin);
+    }
+  });
+
+  // The gift throws the ball: it flies from the gift up to where it hangs behind the countdown.
+  window.addEventListener(
+    GIFT_OPENED,
+    (event) => {
+      stage.hidden = false;
+      if (reducedMotion) return;
+
+      const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+      const target = svg.getBoundingClientRect();
+      const dx = x - (target.left + target.width / 2);
+      const dy = y - (target.top + target.height * 0.6);
+
+      svg.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(0.15) rotate(-200deg)`, opacity: 0.6 },
+          { transform: `translate(${dx * 0.4}px, ${dy * 0.55 - 120}px) scale(0.7) rotate(-60deg)`, opacity: 1, offset: 0.55 },
+          { transform: "translate(0, 0) scale(1) rotate(0)" },
+        ],
+        { duration: 1000, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+    },
+  );
+
+  // Closing the gift: the ball flies back into it and the stage is put away.
+  window.addEventListener(GIFT_CLOSED, (event) => {
+    if (reducedMotion) {
+      stage.hidden = true;
+      return;
+    }
+    const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+    const target = svg.getBoundingClientRect();
+    const dx = x - (target.left + target.width / 2);
+    const dy = y - (target.top + target.height * 0.6);
+    svg
+      .animate(
+        [
+          { transform: "translate(0, 0) scale(1) rotate(0)" },
+          { transform: `translate(${dx * 0.4}px, ${dy * 0.45 - 80}px) scale(0.7) rotate(60deg)`, offset: 0.45 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.1) rotate(200deg)`, opacity: 0.4 },
+        ],
+        { duration: 750, easing: "cubic-bezier(0.55, 0, 0.75, 0.3)" },
+      )
+      .finished.then(() => (stage.hidden = true));
+  });
+</script>

@@ -1,3 +1,38 @@
+# Christmas Countdown
+
+Satirical countdown to Christmas built with Astro.
+
+## Songs
+
+The vinyl button plays music from YouTube, configured in `src/data/songs.txt`, one entry per line.
+
+A playlist link is read live by YouTube, so songs added to the playlist show up on the site without a new deploy. It plays in shuffle mode:
+
+```text
+https://music.youtube.com/playlist?list=PLAYLIST_ID
+```
+
+Single songs also work, as a full link or just the 11-character video id (when a playlist is listed, single songs are ignored):
+
+```text
+https://www.youtube.com/watch?v=VIDEO_ID
+https://youtu.be/VIDEO_ID
+VIDEO_ID
+```
+
+Blank lines and lines starting with `#` are ignored. When the file has no valid entries, the player is hidden.
+The YouTube player is only downloaded after the first click on the vinyl.
+
+## Tests
+
+```sh
+npm test
+```
+
+Runs the unit tests in `src/lib/*.test.js` with Node's built-in test runner.
+
+---
+
 # Astro Starter Kit: Basics
 
 ```sh
