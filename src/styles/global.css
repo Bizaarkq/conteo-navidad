@@ -367,32 +367,50 @@ html.shovel * {
   display: none;
 }
 
-/* Phones: a smaller card above the music player, so it never covers the countdown */
+/* Phones: a long bar right above the music player, so it never covers the countdown */
 @media (max-width: 767px) {
   .round-result {
     top: auto;
     bottom: var(--result-bottom, 16px);
+    left: 10px;
     right: 10px;
     min-width: 0;
-    padding: 6px 12px;
-    border-radius: 12px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "title score hint"
+      "best score hint";
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 0;
+    padding: 6px 14px;
+    border-radius: 14px;
+    text-align: left;
   }
 
   .round-result .round-result-title {
+    grid-area: title;
     font-size: 0.85rem;
   }
 
-  .round-result .round-result-score {
-    font-size: 1.35rem;
-  }
-
-  .round-result .round-result-best,
-  .round-result .round-result-hint {
+  .round-result .round-result-best {
+    grid-area: best;
     font-size: 0.72rem;
   }
 
+  .round-result .round-result-score {
+    grid-area: score;
+    justify-self: center;
+    font-size: 1.5rem;
+  }
+
   .round-result .round-result-hint {
-    margin-top: 2px;
+    grid-area: hint;
+    max-width: 7em;
+    margin-top: 0;
+    font-size: 0.72rem;
+    line-height: 1.15;
+    text-align: right;
   }
 }
 
