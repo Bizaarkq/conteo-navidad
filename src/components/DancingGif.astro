@@ -17,7 +17,7 @@
   import { asset } from "../lib/asset.js";
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
-  import { freeSpot, laneLayout } from "../lib/gallery.js";
+  import { findHit, freeSpot, laneLayout } from "../lib/gallery.js";
   import { computeMaxGifs, lifetimeRange, pickGif, placeGif, spawnDelayRange } from "../lib/gifs.js";
   import {
     buildScoreShareText,
@@ -77,7 +77,7 @@
   };
 
   // A snowball flies in an arc from the bottom of the screen to (x, y), then `onImpact` runs.
-  const launchSnowball = (x: number, y: number, onImpact: () => void) => {
+  const launchSnowball = (x: number, y: number, onImpact: () => void, duration = SNOWBALL_MS) => {
     const land = () => {
       burst(x, y, { snow: true, count: 16, spread: 45 });
       navigator.vibrate?.(30);
@@ -106,7 +106,7 @@
         transform: `translate(-50%, -50%) translate(${dx * t}px, ${dy * t - arc * 4 * t * (1 - t)}px) scale(${1.4 - 0.6 * t})`,
       };
     });
-    snowball.animate(keyframes, { duration: SNOWBALL_MS, easing: "linear" }).finished.then(() => {
+    snowball.animate(keyframes, { duration, easing: "linear" }).finished.then(() => {
       snowball.remove();
       land();
     });
@@ -228,7 +228,10 @@
   // ---- Shooting gallery: lanes where gifs pop up from behind a snow bank, slide and hide again.
   const LANE_COUNT = 3;
   const TARGET_GAP = 14;
-  const LANE_SPEED = [45, 170];
+  const LANE_SPEED = [40, 130];
+  // Gallery throws fly faster and reach a bit around their landing point, so aiming fair is rewarded.
+  const GALLERY_SNOWBALL_MS = 240;
+  const SNOWBALL_REACH = 14;
   const TARGET_VISIBLE_MS = [1300, 3400];
   const TARGET_SPAWN_MS = [300, 1000];
   const POP_MS = 260;
@@ -294,19 +297,49 @@
     removeTarget(lane, target, POP_MS);
   };
 
-  const shootTarget = (lane: Lane, target: Target) => {
-    if (!round || target.state !== "up") return;
-    target.state = "hit";
+  // A missed throw splats in the snow and resets the combo.
+  const addMiss = (roundId: number, x: number, y: number) => {
+    if (!round || round.id !== roundId) return;
+    round.combo = 0;
+    round.lastHitAt = undefined;
+    showBoard();
+    const label = document.createElement("span");
+    label.className = "score-pop score-pop-miss";
+    label.setAttribute("aria-hidden", "true");
+    label.textContent = "¡Fallaste!";
+    label.style.left = `${x}px`;
+    label.style.top = `${y}px`;
+    document.body.appendChild(label);
+    setTimeout(() => label.remove(), 900);
+  };
+
+  // During a round a snowball can be thrown anywhere: it lands where the player aimed and only
+  // hits a target that is there when it arrives, so moving targets need a little lead.
+  const throwAt = (x: number, y: number) => {
+    if (!round) return;
     const roundId = round.id;
-    const rect = target.el.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
     launchSnowball(x, y, () => {
+      const upTargets = lanes.flatMap((lane) =>
+        lane.targets.filter((target) => target.state === "up").map((target) => ({ lane, target })),
+      );
+      const index = findHit(upTargets.map(({ target }) => target.el.getBoundingClientRect()), x, y, SNOWBALL_REACH);
+      if (index === -1) {
+        addMiss(roundId, x, y);
+        return;
+      }
+      const { lane, target } = upTargets[index];
+      target.state = "hit";
       addScore(roundId, target.info, Date.now(), x, y);
       target.el.classList.add("hit");
       removeTarget(lane, target, HIT_EXIT_MS);
-    });
+    }, GALLERY_SNOWBALL_MS);
   };
+
+  gallery.addEventListener("pointerdown", (event) => {
+    if (!round) return;
+    event.preventDefault();
+    throwAt(event.clientX, event.clientY);
+  });
 
   const spawnTarget = (lane: Lane, now: number) => {
     const size = Math.min(150, lane.height * between([0.55, 0.82]));
@@ -327,10 +360,6 @@
     lane.el.insertBefore(el, lane.el.lastChild);
 
     const target: Target = { el, info, x, size, hideAt: now + between(TARGET_VISIBLE_MS), state: "up" };
-    el.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      shootTarget(lane, target);
-    });
     lane.targets.push(target);
     requestAnimationFrame(() => el.classList.add("up"));
   };

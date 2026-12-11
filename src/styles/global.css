@@ -439,6 +439,13 @@ body.gallery-on .snow-score {
   display: none;
 }
 
+/* During a round the whole gallery takes throws, so a snowball can miss */
+body.gallery-on .gallery {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
 .gallery.closing {
   opacity: 0;
   transition: opacity 0.35s ease;
@@ -469,8 +476,6 @@ body.gallery-on .snow-score {
   left: 0;
   bottom: 12%;
   z-index: 1;
-  pointer-events: auto;
-  cursor: pointer;
   touch-action: manipulation;
   will-change: transform;
 }
@@ -564,6 +569,12 @@ body.gallery-on .snow-score {
   outline: 3px solid #ffd24a;
   outline-offset: 2px;
   box-shadow: 0 0 22px rgba(255, 210, 74, 0.85);
+}
+
+.score-pop-miss {
+  font-size: 1.1rem;
+  color: #fff;
+  text-shadow: 0 2px 0 #333, 0 0 8px rgba(0, 0, 0, 0.6);
 }
 
 .score-pop-legendary {

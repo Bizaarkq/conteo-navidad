@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { freeSpot, laneLayout } from "./gallery.js";
+import { findHit, freeSpot, laneLayout } from "./gallery.js";
 
 test("laneLayout splits the free space into equal lanes, top to bottom", () => {
   assert.deepEqual(laneLayout(200, 590, 3), [
@@ -38,4 +38,25 @@ test("freeSpot finds the only gap that fits", () => {
     const x = freeSpot([{ x: 0, size: 108 }, { x: 272, size: 118 }], 390, 100, 12, () => r);
     return x >= 120 && x + 100 <= 260;
   }));
+});
+
+const boxes = [
+  { left: 0, right: 100, top: 0, bottom: 100 },
+  { left: 200, right: 300, top: 0, bottom: 100 },
+];
+
+test("findHit returns the target the snowball lands on", () => {
+  assert.equal(findHit(boxes, 50, 50), 0);
+  assert.equal(findHit(boxes, 250, 99), 1);
+});
+
+test("findHit returns -1 when the snowball lands on nothing", () => {
+  assert.equal(findHit(boxes, 150, 50), -1);
+  assert.equal(findHit(boxes, 50, 150), -1);
+  assert.equal(findHit([], 50, 50), -1);
+});
+
+test("findHit counts the snowball's own size as a margin around each target", () => {
+  assert.equal(findHit(boxes, 110, 50, 14), 0);
+  assert.equal(findHit(boxes, 120, 50, 14), -1);
 });

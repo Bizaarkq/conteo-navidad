@@ -35,3 +35,12 @@ export const freeSpot = (occupied, laneWidth, size, gap, random = Math.random) =
   }
   return fits[fits.length - 1][1] - size;
 };
+
+/**
+ * Index of the target box ({ left, right, top, bottom }) a snowball landing at (x, y) hits, or -1.
+ * `margin` is the snowball's own reach around its centre.
+ */
+export const findHit = (boxes, x, y, margin = 0) =>
+  boxes.findIndex(
+    (box) => x >= box.left - margin && x <= box.right + margin && y >= box.top - margin && y <= box.bottom + margin,
+  );
