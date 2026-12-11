@@ -43,3 +43,29 @@ export const lifetimeRange = (recentHits) => {
   const factor = 1 / (1 + recentHits * SHORTER_PER_HIT);
   return BASE_LIFETIME.map((time, i) => Math.max(MIN_LIFETIME[i], time * factor));
 };
+
+const PLACE_ATTEMPTS = 30;
+const PLACE_MARGIN = 8;
+
+const hits = (x, y, size, rect) =>
+  x < rect.right + PLACE_MARGIN &&
+  x + size > rect.left - PLACE_MARGIN &&
+  y < rect.bottom + PLACE_MARGIN &&
+  y + size > rect.top - PLACE_MARGIN;
+
+/**
+ * A random spot for a gif of `size` inside the screen that stays clear of the `blocked`
+ * rectangles ({ left, right, top, bottom }), such as the music player it would hide behind.
+ */
+export const placeGif = ({ size, width, height, blocked }, random = Math.random) => {
+  const maxX = Math.max(0, width - size);
+  const maxY = Math.max(0, height - size);
+  for (let i = 0; i < PLACE_ATTEMPTS; i++) {
+    const x = random() * maxX;
+    const y = random() * maxY;
+    if (!blocked.some((rect) => hits(x, y, size, rect))) return { x, y };
+  }
+  // Crowded screen: fall back to the band above everything that is blocked.
+  const top = Math.min(height, ...blocked.map((rect) => rect.top - PLACE_MARGIN));
+  return { x: random() * maxX, y: random() * Math.max(0, top - size) };
+};

@@ -16,7 +16,7 @@
   import { asset } from "../lib/asset.js";
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
-  import { computeMaxGifs, lifetimeRange, pickGif, spawnDelayRange } from "../lib/gifs.js";
+  import { computeMaxGifs, lifetimeRange, pickGif, placeGif, spawnDelayRange } from "../lib/gifs.js";
   import {
     buildScoreShareText,
     formatScore,
@@ -262,15 +262,23 @@
     });
   };
 
+  // Gifs must not appear behind what sits above them (the music player, the score), or they can't be hit.
+  const BLOCKING_IDS = ["yt-panel", "snow-score", "round-result"];
+  const blockedAreas = () =>
+    BLOCKING_IDS.map((id) => document.getElementById(id))
+      .filter((element): element is HTMLElement => !!element && !element.hidden)
+      .map((element) => element.getBoundingClientRect());
+
   const spawn = () => {
     const size = gifSize();
+    const spot = placeGif({ size, width: window.innerWidth, height: window.innerHeight, blocked: blockedAreas() });
     const info = pickGif(GIFS, new Set([...active.values()].map((entry) => entry.info.src)));
     const gif = document.createElement("div");
     gif.className = `dancing-gif tier-${info.tier}`;
     gif.style.width = `${size}px`;
     gif.style.height = `${size}px`;
-    gif.style.left = `${Math.random() * Math.max(0, window.innerWidth - size)}px`;
-    gif.style.top = `${Math.random() * Math.max(0, window.innerHeight - size)}px`;
+    gif.style.left = `${spot.x}px`;
+    gif.style.top = `${spot.y}px`;
 
     const image = document.createElement("img");
     image.src = asset(info.src);
