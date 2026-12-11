@@ -2,20 +2,12 @@
 const COMBO_WINDOW_MS = 2000;
 const MAX_COMBO = 5;
 const ROUND_MS = 30_000;
-const IDLE_MS = 5_000;
 
 /** Points for hitting a gif worth `value`, times the current combo. */
 export const pointsForHit = (value, combo) => value * combo;
 
-/**
- * Why a round is over, or null while it goes on: it lasts 30 seconds from the first hit,
- * or ends sooner when no snowball is thrown for 5 seconds.
- */
-export const roundEndReason = ({ startedAt, lastThrowAt, now }) => {
-  if (now - startedAt >= ROUND_MS) return "time";
-  if (now - lastThrowAt >= IDLE_MS) return "idle";
-  return null;
-};
+/** Why a round is over, or null while it goes on: it lasts exactly 30 seconds. */
+export const roundEndReason = ({ startedAt, now }) => (now - startedAt >= ROUND_MS ? "time" : null);
 
 /** Whole seconds left in a round that started at `startedAt`. */
 export const secondsLeft = (startedAt, now) => Math.max(0, Math.ceil((ROUND_MS - (now - startedAt)) / 1000));
