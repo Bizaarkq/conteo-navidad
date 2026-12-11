@@ -14,6 +14,12 @@ const playlists = parsePlaylistIds(songsRaw);
     data-playlists={JSON.stringify(playlists)}
   >
     <div id="yt-panel" class="yt-dock" hidden>
+      <button id="close-gift" class="icon-button yt-close" type="button" aria-label="Guardar el regalo y quitar la música">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="10" rx="1.5" />
+          <path d="M3 7h18v3H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7zM12 7c1.5-3 5-3.5 5-1.5S14 7 12 7z" />
+        </svg>
+      </button>
       <div class="yt-frame"><div id="yt-player"></div></div>
       <div class="yt-info">
         <p class="yt-now">Sonando ahora</p>
@@ -44,7 +50,7 @@ const playlists = parsePlaylistIds(songsRaw);
 
 <script>
   import { burst } from "../lib/burst.js";
-  import { GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
+  import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { createSongQueue } from "../lib/queue.js";
   import { pickRandom } from "../lib/youtube.js";
 
@@ -142,25 +148,41 @@ const playlists = parsePlaylistIds(songsRaw);
       });
     };
 
-    gift.addEventListener(
-      "click",
-      () => {
-        // Start loading YouTube right away, while the gift opens.
-        createPlayer();
-        gift.classList.add("opening");
-        setTimeout(() => {
-          const rect = gift.getBoundingClientRect();
-          const x = rect.left + rect.width / 2;
-          const y = rect.top + rect.height / 2;
-          burst(x, y, { emojis: ["🎉", "🎊", "✨", "⭐"], count: 14, spread: 70 });
-          window.dispatchEvent(new CustomEvent(GIFT_OPENED, { detail: { x, y } }));
-          gift.hidden = true;
-          panel.hidden = false;
-          document.body.classList.add("player-open");
-        }, GIFT_OPEN_MS);
-      },
-      { once: true },
-    );
+    const giftCentre = () => {
+      const rect = gift.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    };
+
+    let opening = false;
+    gift.addEventListener("click", () => {
+      if (opening) return;
+      opening = true;
+      // The first time, start loading YouTube right away while the gift opens; later, resume.
+      if (player) player.playVideo?.();
+      else createPlayer();
+      gift.classList.add("opening");
+      setTimeout(() => {
+        const { x, y } = giftCentre();
+        burst(x, y, { emojis: ["🎉", "🎊", "✨", "⭐"], count: 14, spread: 70 });
+        window.dispatchEvent(new CustomEvent(GIFT_OPENED, { detail: { x, y } }));
+        gift.hidden = true;
+        gift.classList.remove("opening");
+        panel.hidden = false;
+        document.body.classList.add("player-open");
+        opening = false;
+      }, GIFT_OPEN_MS);
+    });
+
+    // Closing the gift puts everything back inside: the music stops and only the countdown stays.
+    document.getElementById("close-gift")!.addEventListener("click", () => {
+      player?.pauseVideo?.();
+      setPlaying(false);
+      panel.hidden = true;
+      document.body.classList.remove("player-open");
+      gift.hidden = false;
+      gift.focus({ preventScroll: true });
+      window.dispatchEvent(new CustomEvent(GIFT_CLOSED, { detail: giftCentre() }));
+    });
 
     toggle.addEventListener("click", () => {
       if (!player) return;

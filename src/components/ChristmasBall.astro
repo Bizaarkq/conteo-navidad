@@ -42,7 +42,7 @@
 </div>
 
 <script>
-  import { GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
+  import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { visibleDots } from "../lib/ornament.js";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -121,6 +121,27 @@
         { duration: 1000, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
       );
     },
-    { once: true },
   );
+
+  // Closing the gift: the ball flies back into it and the stage is put away.
+  window.addEventListener(GIFT_CLOSED, (event) => {
+    if (reducedMotion) {
+      stage.hidden = true;
+      return;
+    }
+    const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+    const target = svg.getBoundingClientRect();
+    const dx = x - (target.left + target.width / 2);
+    const dy = y - (target.top + target.height * 0.6);
+    svg
+      .animate(
+        [
+          { transform: "translate(0, 0) scale(1) rotate(0)" },
+          { transform: `translate(${dx * 0.4}px, ${dy * 0.45 - 80}px) scale(0.7) rotate(60deg)`, offset: 0.45 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.1) rotate(200deg)`, opacity: 0.4 },
+        ],
+        { duration: 750, easing: "cubic-bezier(0.55, 0, 0.75, 0.3)" },
+      )
+      .finished.then(() => (stage.hidden = true));
+  });
 </script>
