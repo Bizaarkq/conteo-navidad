@@ -9,12 +9,29 @@ test("computeMaxGifs scales with the viewport and stays within bounds", () => {
   assert.equal(computeMaxGifs(1920, 1080, 3), 3); // never more than available
 });
 
+const table = [
+  { src: "common", weight: 10 },
+  { src: "rare", weight: 1 },
+];
+
+test("pickGif follows each gif's weight", () => {
+  // The random number picks a point along the summed weights (0..11).
+  assert.equal(pickGif(table, new Set(), () => 0).src, "common");
+  assert.equal(pickGif(table, new Set(), () => 9.9 / 11).src, "common");
+  assert.equal(pickGif(table, new Set(), () => 10.5 / 11).src, "rare");
+});
+
+test("pickGif makes a rare gif come out less often than a common one", () => {
+  let rare = 0;
+  for (let i = 0; i < 2000; i++) if (pickGif(table, new Set()).src === "rare") rare++;
+  assert.ok(rare > 60 && rare < 320, `${rare} rare picks out of 2000`);
+});
+
 test("pickGif avoids gifs already on screen when possible", () => {
-  const all = ["a", "b", "c"];
   for (let i = 0; i < 50; i++) {
-    assert.equal(pickGif(all, new Set(["a", "b"])), "c");
+    assert.equal(pickGif(table, new Set(["common"])).src, "rare");
   }
-  assert.ok(all.includes(pickGif(all, new Set(all))));
+  assert.ok(table.includes(pickGif(table, new Set(["common", "rare"]))));
 });
 
 test("spawnDelayRange keeps the usual pace when nobody is throwing snowballs", () => {

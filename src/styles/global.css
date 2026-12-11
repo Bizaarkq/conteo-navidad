@@ -270,14 +270,6 @@ html.shovel * {
   transform: scale(1.08) rotate(3deg);
 }
 
-/* The music stopped: everyone freezes mid-move */
-.dancing-gif.frozen {
-  animation: none;
-  filter: grayscale(0.7) brightness(0.8);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
-  transition: filter 0.15s ease;
-}
-
 .dancing-gif.leaving {
   opacity: 0;
   transform: scale(0.6);
@@ -347,102 +339,122 @@ html.shovel * {
   opacity: 0.75;
 }
 
-/* End of a snowball round */
-.game-over {
+/* Result of a snowball round, off to one side; tapping it shares the score */
+.round-result {
   position: fixed;
-  top: 50%;
-  left: 50%;
-  z-index: 130;
-  width: min(88vw, 340px);
-  padding: 22px 20px 18px;
-  transform: translate(-50%, -50%);
-  border-radius: 22px;
-  background: linear-gradient(180deg, #5a0710, #2a0206);
+  top: calc(64px + env(safe-area-inset-top));
+  right: 12px;
+  z-index: 125;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 14px;
+  border-radius: 16px;
   border: 2px solid #ffd24a;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 210, 74, 0.25);
+  background: linear-gradient(180deg, #5a0710, #2a0206);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
   color: #fff;
-  text-align: center;
   font-family: 'Henny Penny', sans-serif;
-  animation: game-over-in 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
+  text-align: right;
+  cursor: pointer;
+  animation: round-result-in 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
+  transition: transform 0.15s ease;
 }
 
-.game-over[hidden] {
+.round-result[hidden] {
   display: none;
 }
 
-.game-over p {
-  margin: 0;
+.round-result:hover {
+  transform: translateY(-2px);
 }
 
-.game-over-title {
-  font-size: 1.5rem;
-  color: #fff1b8;
-}
-
-.game-over-label {
-  margin-top: 10px !important;
-  font-size: 0.9rem;
-  opacity: 0.8;
-}
-
-.game-over-score {
-  font-size: 3.2rem;
-  line-height: 1.1;
-  color: #ffd24a;
-  text-shadow: 0 3px 0 #7a0a10;
-}
-
-.game-over-best {
-  font-size: 1rem;
-}
-
-.game-over-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.game-over-button {
-  min-height: 46px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font: inherit;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-
-.game-over-button:hover {
-  transform: translateY(-1px);
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.game-over-button:active {
+.round-result:active {
   transform: scale(0.97);
 }
 
-.game-over-button-primary {
-  border: none;
+.round-result-title {
+  font-size: 1rem;
+  color: #fff1b8;
+}
+
+.round-result-score {
+  font-size: 1.8rem;
+  line-height: 1.1;
+  color: #ffd24a;
+  text-shadow: 0 2px 0 #7a0a10;
+}
+
+.round-result-best {
+  font-size: 0.85rem;
+}
+
+.round-result-hint {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+@keyframes round-result-in {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.snow-score-time {
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+/* Each gif shows what it is worth; rarer ones glow */
+.dancing-gif img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.gif-points {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 30px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff;
+  color: #7a0a10;
+  font-family: 'Henny Penny', sans-serif;
+  font-size: 0.85rem;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.tier-uncommon .gif-points {
+  background: #7fe0ff;
+  color: #06324a;
+}
+
+.tier-rare .gif-points {
+  background: #7dff9a;
+  color: #08401a;
+}
+
+.tier-legendary .gif-points {
   background: #ffd24a;
   color: #4d0408;
 }
 
-.game-over-button-primary:hover {
-  background: #ffe07a;
+.dancing-gif.tier-legendary {
+  outline: 3px solid #ffd24a;
+  outline-offset: 2px;
+  box-shadow: 0 0 22px rgba(255, 210, 74, 0.85);
 }
 
-.game-over-status {
-  min-height: 1.2em;
-  margin-top: 10px !important;
-  font-size: 0.85rem;
-}
-
-@keyframes game-over-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.score-pop-legendary {
+  font-size: 2rem;
 }
 
 .score-pop {

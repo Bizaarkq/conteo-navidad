@@ -8,11 +8,20 @@ export const computeMaxGifs = (width, height, available) => {
   return Math.min(available, MAX_GIFS, Math.max(MIN_GIFS, byArea));
 };
 
-/** Picks a random gif, preferring the ones not currently on screen. */
-export const pickGif = (all, onScreen) => {
-  const fresh = all.filter((gif) => !onScreen.has(gif));
-  const pool = fresh.length > 0 ? fresh : all;
-  return pool[Math.floor(Math.random() * pool.length)];
+/**
+ * Picks a gif at random, each as likely as its `weight`, preferring the ones not on screen.
+ * `items`: [{ src, weight }]; `onScreen`: the srcs currently showing.
+ */
+export const pickGif = (items, onScreen, random = Math.random) => {
+  const fresh = items.filter((item) => !onScreen.has(item.src));
+  const pool = fresh.length > 0 ? fresh : items;
+  const totalWeight = pool.reduce((sum, item) => sum + item.weight, 0);
+  let point = random() * totalWeight;
+  for (const item of pool) {
+    point -= item.weight;
+    if (point < 0) return item;
+  }
+  return pool[pool.length - 1];
 };
 
 const BASE_SPAWN_DELAY = [700, 1800];

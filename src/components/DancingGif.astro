@@ -2,156 +2,200 @@
 <div id="snow-score" class="snow-score" aria-live="polite" hidden>
   <span class="snow-score-points"><span aria-hidden="true">❄️</span> <span id="score-value">0</span></span>
   <span id="score-combo" class="snow-score-combo" hidden></span>
+  <span class="snow-score-time"><span aria-hidden="true">⏱</span> <span id="score-time">30</span>s</span>
   <span class="snow-score-best">Récord <span id="score-best">0</span></span>
 </div>
-<div id="game-over" class="game-over" role="dialog" aria-modal="false" aria-labelledby="game-over-title" hidden>
-  <p id="game-over-title" class="game-over-title">¡Se te escapó uno!</p>
-  <p class="game-over-label">Tu puntaje</p>
-  <p id="game-over-score" class="game-over-score">0</p>
-  <p id="game-over-best" class="game-over-best"></p>
-  <div class="game-over-actions">
-    <button id="game-over-share" class="game-over-button game-over-button-primary" type="button">Compartir puntaje</button>
-    <button id="game-over-again" class="game-over-button" type="button">Jugar otra vez</button>
-  </div>
-  <p id="game-over-status" class="game-over-status" role="status"></p>
-</div>
+<button id="round-result" class="round-result" type="button" hidden>
+  <span id="round-result-title" class="round-result-title"></span>
+  <span id="round-result-score" class="round-result-score"></span>
+  <span id="round-result-best" class="round-result-best"></span>
+  <span id="round-result-hint" class="round-result-hint">Toca para compartir 📤</span>
+</button>
 
 <script>
   import { asset } from "../lib/asset.js";
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
   import { computeMaxGifs, lifetimeRange, pickGif, spawnDelayRange } from "../lib/gifs.js";
-  import { buildScoreShareText, formatScore, nextCombo, pointsForHit } from "../lib/score.js";
+  import {
+    buildScoreShareText,
+    formatScore,
+    nextCombo,
+    pointsForHit,
+    roundEndReason,
+    secondsLeft,
+  } from "../lib/score.js";
 
-  const GIFS = [
-    "assets/gifs/brasilian-dog.webp",
-    "assets/gifs/dalezeldadale.webp",
-    "assets/gifs/dance-kid.webp",
-    "assets/gifs/dino-sapo.webp",
-    "assets/gifs/perritos-saltando.webp",
-    "assets/gifs/santa-perreador.webp",
-    "assets/gifs/suavemente.webp",
-    "assets/gifs/unlinkmega100realnofake.webp",
-    "assets/gifs/vandam.webp",
-    "assets/gifs/viejo-lesbiano.webp",
+  type Tier = "common" | "uncommon" | "rare" | "legendary";
+  type GifInfo = { src: string; points: number; weight: number; tier: Tier };
+
+  // Each tier is worth more and shows up less often than the one before.
+  const TIERS: Record<Tier, { points: number; weight: number }> = {
+    common: { points: 10, weight: 10 },
+    uncommon: { points: 25, weight: 5 },
+    rare: { points: 50, weight: 2 },
+    legendary: { points: 100, weight: 1 },
+  };
+  const GIF_TIERS: [string, Tier][] = [
+    ["assets/gifs/brasilian-dog.webp", "common"],
+    ["assets/gifs/dance-kid.webp", "common"],
+    ["assets/gifs/perritos-saltando.webp", "common"],
+    ["assets/gifs/suavemente.webp", "common"],
+    ["assets/gifs/dalezeldadale.webp", "uncommon"],
+    ["assets/gifs/dino-sapo.webp", "uncommon"],
+    ["assets/gifs/vandam.webp", "uncommon"],
+    ["assets/gifs/unlinkmega100realnofake.webp", "rare"],
+    ["assets/gifs/viejo-lesbiano.webp", "rare"],
+    ["assets/gifs/santa-perreador.webp", "legendary"],
   ];
+  const GIFS: GifInfo[] = GIF_TIERS.map(([src, tier]) => ({ src, tier, ...TIERS[tier] }));
+
   const EXIT_MS = 600;
   const HIT_EXIT_MS = 750;
   const SNOWBALL_MS = 380;
-  // Hits within this window speed up how fast new gifs appear.
+  const RESULT_VISIBLE_MS = 15_000;
+  // Hits within this window speed up how fast gifs appear and leave.
   const HIT_WINDOW_MS = 10_000;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const container = document.getElementById("dancing-gifs-container")!;
-  type Entry = { src: string; timer: number; endsAt: number; remaining: number; bornAt: number };
-  const active = new Map<HTMLImageElement, Entry>();
+  type Entry = { info: GifInfo; timer: number };
+  const active = new Map<HTMLElement, Entry>();
   let maxGifs = computeMaxGifs(window.innerWidth, window.innerHeight, GIFS.length);
   let fillTimer: number | undefined;
   let hitTimes: number[] = [];
-
-  // Score: quick hits are worth more, hits close together build a combo.
-  const BEST_KEY = "snowball-best";
-  const scoreBoard = document.getElementById("snow-score")!;
-  const scoreValue = document.getElementById("score-value")!;
-  const scoreCombo = document.getElementById("score-combo")!;
-  const scoreBest = document.getElementById("score-best")!;
-  let score = 0;
-  let combo = 0;
-  let lastHitAt: number | undefined;
-  let best = Number(localStorage.getItem(BEST_KEY)) || 0;
-  scoreBest.textContent = formatScore(best);
-
-  const addScore = (gif: HTMLImageElement, tappedAt: number, bornAt: number, x: number, y: number) => {
-    combo = nextCombo(lastHitAt, tappedAt, combo);
-    lastHitAt = tappedAt;
-    const points = pointsForHit(tappedAt - bornAt, combo);
-    score += points;
-    if (score > best) {
-      best = score;
-      localStorage.setItem(BEST_KEY, String(best));
-      scoreBest.textContent = formatScore(best);
-    }
-    scoreBoard.hidden = false;
-    scoreValue.textContent = formatScore(score);
-    scoreCombo.hidden = combo < 2;
-    scoreCombo.textContent = `x${combo}`;
-    scoreBoard.classList.remove("bump");
-    void scoreBoard.offsetWidth;
-    scoreBoard.classList.add("bump");
-
-    const label = document.createElement("span");
-    label.className = "score-pop";
-    label.setAttribute("aria-hidden", "true");
-    label.textContent = combo > 1 ? `+${points} x${combo}` : `+${points}`;
-    label.style.left = `${x}px`;
-    label.style.top = `${y}px`;
-    document.body.appendChild(label);
-    setTimeout(() => label.remove(), 900);
-  };
-
-  // A round starts with the first hit and ends when a gif gets away untouched.
-  const gameOver = document.getElementById("game-over")!;
-  const gameOverScore = document.getElementById("game-over-score")!;
-  const gameOverBest = document.getElementById("game-over-best")!;
-  const gameOverStatus = document.getElementById("game-over-status")!;
-  const shareButton = document.getElementById("game-over-share")!;
-  let finalScore = 0;
-
-  const endRound = () => {
-    if (score === 0) return;
-    finalScore = score;
-    const isRecord = score >= best;
-    score = 0;
-    combo = 0;
-    lastHitAt = undefined;
-    hitTimes = [];
-    scoreBoard.hidden = true;
-    gameOverScore.textContent = formatScore(finalScore);
-    gameOverBest.textContent = isRecord ? "¡Nuevo récord! 🏆" : `Tu récord: ${formatScore(best)}`;
-    gameOverStatus.textContent = "";
-    gameOver.hidden = false;
-    shareButton.focus({ preventScroll: true });
-  };
-
-  const closeGameOver = () => {
-    gameOver.hidden = true;
-  };
-
-  shareButton.addEventListener("click", async () => {
-    const text = buildScoreShareText(finalScore);
-    const url = window.location.href.split("#")[0];
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "¿Cuánto falta para Navidad?", text, url });
-      } catch (error) {
-        if ((error as Error).name !== "AbortError") gameOverStatus.textContent = "No se pudo compartir 😢";
-      }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      gameOverStatus.textContent = "¡Copiado! Pégalo en el grupo de la familia 📋";
-    } catch {
-      gameOverStatus.textContent = "No se pudo copiar el puntaje 😢";
-    }
-  });
-  document.getElementById("game-over-again")!.addEventListener("click", closeGameOver);
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeGameOver();
-  });
   // Gifs only dance while the music plays.
   let musicPlaying = false;
 
   const gifSize = () => (window.innerWidth < 768 ? 96 : 150);
   const between = ([min, max]: number[]) => min + Math.random() * (max - min);
 
+  // ---- Round: 30 seconds from the first hit, or until no snowball is thrown for 5 seconds.
+  const BEST_KEY = "snowball-best";
+  const scoreBoard = document.getElementById("snow-score")!;
+  const scoreValue = document.getElementById("score-value")!;
+  const scoreCombo = document.getElementById("score-combo")!;
+  const scoreTime = document.getElementById("score-time")!;
+  const scoreBest = document.getElementById("score-best")!;
+  const result = document.getElementById("round-result")!;
+  const resultTitle = document.getElementById("round-result-title")!;
+  const resultScore = document.getElementById("round-result-score")!;
+  const resultBest = document.getElementById("round-result-best")!;
+  const resultHint = document.getElementById("round-result-hint")!;
+
+  type Round = { id: number; startedAt: number; lastThrowAt: number; score: number; combo: number; lastHitAt?: number };
+  let round: Round | null = null;
+  let roundCount = 0;
+  let roundTimer: number | undefined;
+  let resultTimer: number | undefined;
+  let finalScore = 0;
+  let best = Number(localStorage.getItem(BEST_KEY)) || 0;
+  scoreBest.textContent = formatScore(best);
+
+  const showBoard = () => {
+    if (!round) return;
+    scoreBoard.hidden = false;
+    scoreValue.textContent = formatScore(round.score);
+    scoreCombo.hidden = round.combo < 2;
+    scoreCombo.textContent = `x${round.combo}`;
+    scoreTime.textContent = String(secondsLeft(round.startedAt, Date.now()));
+  };
+
+  const endRound = (reason: "time" | "idle") => {
+    if (!round) return;
+    clearInterval(roundTimer);
+    finalScore = round.score;
+    round = null;
+    hitTimes = [];
+    scoreBoard.hidden = true;
+
+    const isRecord = finalScore > 0 && finalScore >= best;
+    resultTitle.textContent = reason === "time" ? "¡Tiempo! ⏱" : "Te dormiste 😴";
+    resultScore.textContent = `${formatScore(finalScore)} pts`;
+    resultBest.textContent = isRecord ? "¡Nuevo récord! 🏆" : `Récord: ${formatScore(best)}`;
+    resultHint.textContent = "Toca para compartir 📤";
+    result.setAttribute("aria-label", `${resultTitle.textContent} ${resultScore.textContent}. Compartir puntaje`);
+    result.hidden = false;
+    clearTimeout(resultTimer);
+    resultTimer = window.setTimeout(() => (result.hidden = true), RESULT_VISIBLE_MS);
+  };
+
+  const checkRound = () => {
+    if (!round) return;
+    const reason = roundEndReason({ ...round, now: Date.now() });
+    if (reason) endRound(reason);
+    else showBoard();
+  };
+
+  // Every tap on a gif is a throw: it starts a round if none is running and keeps it alive.
+  const registerThrow = (now: number) => {
+    if (!round) {
+      round = { id: ++roundCount, startedAt: now, lastThrowAt: now, score: 0, combo: 0 };
+      result.hidden = true;
+      clearInterval(roundTimer);
+      roundTimer = window.setInterval(checkRound, 200);
+    }
+    round.lastThrowAt = now;
+    showBoard();
+    return round.id;
+  };
+
+  const addScore = (roundId: number, info: GifInfo, tappedAt: number, x: number, y: number) => {
+    // A snowball that lands after its round ended no longer counts.
+    if (!round || round.id !== roundId) return;
+    round.combo = nextCombo(round.lastHitAt, tappedAt, round.combo);
+    round.lastHitAt = tappedAt;
+    const points = pointsForHit(info.points, round.combo);
+    round.score += points;
+    if (round.score > best) {
+      best = round.score;
+      localStorage.setItem(BEST_KEY, String(best));
+      scoreBest.textContent = formatScore(best);
+    }
+    showBoard();
+    scoreBoard.classList.remove("bump");
+    void scoreBoard.offsetWidth;
+    scoreBoard.classList.add("bump");
+
+    const label = document.createElement("span");
+    label.className = `score-pop score-pop-${info.tier}`;
+    label.setAttribute("aria-hidden", "true");
+    label.textContent = round.combo > 1 ? `+${points} x${round.combo}` : `+${points}`;
+    label.style.left = `${x}px`;
+    label.style.top = `${y}px`;
+    document.body.appendChild(label);
+    setTimeout(() => label.remove(), 900);
+  };
+
+  result.addEventListener("click", async () => {
+    const text = buildScoreShareText(finalScore);
+    const url = window.location.href.split("#")[0];
+    clearTimeout(resultTimer);
+    resultTimer = window.setTimeout(() => (result.hidden = true), RESULT_VISIBLE_MS);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "¿Cuánto falta para Navidad?", text, url });
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") resultHint.textContent = "No se pudo compartir 😢";
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      resultHint.textContent = "¡Copiado! Pégalo en el grupo 📋";
+    } catch {
+      resultHint.textContent = "No se pudo copiar 😢";
+    }
+  });
+
+  // ---- Gifs
   const recentHits = () => {
     const now = Date.now();
     hitTimes = hitTimes.filter((time) => now - time < HIT_WINDOW_MS);
     return hitTimes.length;
   };
 
-  const remove = (gif: HTMLImageElement, exitClass: "leaving" | "hit") => {
+  const remove = (gif: HTMLElement, exitClass: "leaving" | "hit") => {
     const entry = active.get(gif);
     if (!entry) return;
     clearTimeout(entry.timer);
@@ -162,13 +206,14 @@
   };
 
   // A snowball flies in an arc from the bottom of the screen and knocks the gif off.
-  const throwSnowball = (gif: HTMLImageElement) => {
+  const throwSnowball = (gif: HTMLElement) => {
     const entry = active.get(gif);
     if (!entry) return;
     clearTimeout(entry.timer);
     active.delete(gif);
     gif.classList.add("targeted");
     const tappedAt = Date.now();
+    const roundId = registerThrow(tappedAt);
 
     const rect = gif.getBoundingClientRect();
     const targetX = rect.left + rect.width / 2;
@@ -178,7 +223,7 @@
       burst(targetX, targetY, { snow: true, count: 16, spread: 45 });
       navigator.vibrate?.(30);
       hitTimes.push(Date.now());
-      addScore(gif, tappedAt, entry.bornAt, targetX, targetY);
+      addScore(roundId, entry.info, tappedAt, targetX, targetY);
       active.set(gif, entry);
       remove(gif, "hit");
       // A faster pace applies right away, not after the slower pending timer.
@@ -217,47 +262,26 @@
     });
   };
 
-  const startLifetime = (gif: HTMLImageElement, entry: Entry, ms: number) => {
-    entry.endsAt = Date.now() + ms;
-    entry.timer = window.setTimeout(() => {
-      remove(gif, "leaving");
-      endRound();
-    }, ms);
-  };
-
-  // Animated images cannot be paused, so a frozen gif shows a still of its current frame.
-  const freeze = (gif: HTMLImageElement, entry: Entry) => {
-    clearTimeout(entry.timer);
-    entry.remaining = Math.max(500, entry.endsAt - Date.now());
-    if (gif.complete && gif.naturalWidth > 0) {
-      const still = document.createElement("canvas");
-      still.width = gif.naturalWidth;
-      still.height = gif.naturalHeight;
-      still.getContext("2d")!.drawImage(gif, 0, 0);
-      gif.src = still.toDataURL();
-    }
-    gif.classList.add("frozen");
-  };
-
-  const unfreeze = (gif: HTMLImageElement, entry: Entry) => {
-    gif.src = asset(entry.src);
-    gif.classList.remove("frozen");
-    startLifetime(gif, entry, entry.remaining);
-  };
-
   const spawn = () => {
     const size = gifSize();
-    const src = pickGif(GIFS, new Set([...active.values()].map((entry) => entry.src)));
-    const gif = document.createElement("img");
-    gif.src = asset(src);
-    gif.alt = "";
-    gif.decoding = "async";
-    gif.draggable = false;
-    gif.className = "dancing-gif";
+    const info = pickGif(GIFS, new Set([...active.values()].map((entry) => entry.info.src)));
+    const gif = document.createElement("div");
+    gif.className = `dancing-gif tier-${info.tier}`;
     gif.style.width = `${size}px`;
     gif.style.height = `${size}px`;
     gif.style.left = `${Math.random() * Math.max(0, window.innerWidth - size)}px`;
     gif.style.top = `${Math.random() * Math.max(0, window.innerHeight - size)}px`;
+
+    const image = document.createElement("img");
+    image.src = asset(info.src);
+    image.alt = "";
+    image.decoding = "async";
+    image.draggable = false;
+    const badge = document.createElement("span");
+    badge.className = "gif-points";
+    badge.setAttribute("aria-hidden", "true");
+    badge.textContent = `${info.points}`;
+    gif.append(image, badge);
 
     gif.addEventListener("pointerdown", (event) => {
       event.preventDefault();
@@ -265,9 +289,9 @@
     });
 
     container.appendChild(gif);
-    const entry: Entry = { src, timer: 0, endsAt: 0, remaining: 0, bornAt: Date.now() };
+    const entry: Entry = { info, timer: 0 };
+    entry.timer = window.setTimeout(() => remove(gif, "leaving"), between(lifetimeRange(recentHits())));
     active.set(gif, entry);
-    startLifetime(gif, entry, between(lifetimeRange(recentHits())));
     requestAnimationFrame(() => gif.classList.add("visible"));
   };
 
@@ -295,12 +319,16 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) scheduleFill();
   });
-  // When the music stops the party freezes on the spot; it carries on when the music does.
+  // No music, no party: every gif leaves, so there is nothing left to hit.
   window.addEventListener(MUSIC_STATE, (event) => {
     const playing = (event as CustomEvent<{ playing: boolean }>).detail.playing;
     if (playing === musicPlaying) return;
     musicPlaying = playing;
-    active.forEach((entry, gif) => (playing ? unfreeze(gif, entry) : freeze(gif, entry)));
+    if (!playing) {
+      clearTimeout(fillTimer);
+      fillTimer = undefined;
+      [...active.keys()].forEach((gif) => remove(gif, "leaving"));
+    }
     scheduleFill();
   });
 </script>
