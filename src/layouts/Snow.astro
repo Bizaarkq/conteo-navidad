@@ -4,6 +4,7 @@
   import { isCompact, isSceneCovered, onCompact } from "../lib/device-mode.js";
   import { ELF_FRAMES, ELF_PALETTE } from "../lib/elf-sprite.js";
   import { shouldCallHelpers } from "../lib/helpers.js";
+  import { frameSeconds } from "../lib/render-mode.js";
   import { addSnow, createPile, settle, shovel, total } from "../lib/snowpile.js";
 
   const canvas = document.getElementById("snow-canvas") as HTMLCanvasElement;
@@ -244,11 +245,13 @@
   };
 
   const step = (time: number) => {
-    if (isSceneCovered() || (isCompact() && time - last < COMPACT_FRAME_MS)) {
+    const covered = isSceneCovered();
+    if (covered) last = time;
+    if (covered || (isCompact() && time - last < COMPACT_FRAME_MS)) {
       frame = requestAnimationFrame(step);
       return;
     }
-    const dt = Math.min((time - last) / 1000, 0.05);
+    const dt = frameSeconds(time, last);
     last = time;
     wind += (targetWind - wind) * 0.03;
 
