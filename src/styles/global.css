@@ -1223,6 +1223,8 @@ body.player-open #main-container {
 .icon-button svg {
   width: 22px;
   height: 22px;
+  /* Old televisions cannot make a grid of a button */
+  margin: auto;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
