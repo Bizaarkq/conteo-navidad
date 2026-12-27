@@ -1384,7 +1384,8 @@ body.gallery-on .back-to-sweater {
 /* Easter egg: the record in the pocket. Only the part above the pocket can be seen or clicked. */
 .retro-disc {
   position: fixed;
-  z-index: 2;
+  /* Part of the sweater: over its drawing, but under Santa, who comes later in the page. */
+  z-index: 0;
   width: var(--disc-size);
   height: var(--disc-visible);
   padding: 0;
@@ -1518,7 +1519,8 @@ body.gallery-on .retro-disc {
 /* Easter egg: the loose thread at the hem of the sweater */
 .loose-thread {
   position: fixed;
-  z-index: 2;
+  /* Part of the sweater: over its drawing, but under Santa, who comes later in the page. */
+  z-index: 0;
   padding: 0;
   border: 0;
   background: none;
