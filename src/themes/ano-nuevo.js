@@ -124,7 +124,9 @@ const paintBall = (disco, time) => {
 
 // ---- Fireworks
 const DIGITS = { 0: "755557", 1: "262227", 2: "717447", 3: "717117", 4: "557111", 5: "747117", 6: "747557", 7: "711222", 8: "757557", 9: "757117" };
-const createEffects = () => {
+const createEffects = ({ light = false } = {}) => {
+  const maxSparks = light ? 260 : 520;
+  const partyPause = light ? [0.5, 1] : [0.15, 0.45];
   let sparks = [];
   let rockets = [];
   let nextRocket = 0.4;
@@ -132,7 +134,7 @@ const createEffects = () => {
   let H = 0;
 
   const spark = (x, y, vx, vy, life, color, fall = 14) => {
-    if (sparks.length < 520) sparks.push({ x, y, vx, vy, life, full: life, color, fall });
+    if (sparks.length < maxSparks) sparks.push({ x, y, vx, vy, life, full: life, color, fall });
   };
   const explode = (x, y, shape) => {
     if (shape) {
@@ -166,7 +168,7 @@ const createEffects = () => {
       H = height;
       const cell = (color, x, y, w = 1, h = 1) => { ctx.fillStyle = color; ctx.fillRect(Math.floor(x), Math.floor(y), w, h); };
       ctx.clearRect(0, 0, W, H);
-      if ((nextRocket -= dt) < 0) { launch(); nextRocket = celebrating ? rnd(0.15, 0.45) : rnd(0.8, 1.8); }
+      if ((nextRocket -= dt) < 0) { launch(); nextRocket = celebrating ? rnd(...partyPause) : rnd(0.8, 1.8); }
       rockets = rockets.filter((r) => {
         r.y -= 95 * dt;
         cell("#ffffff", r.x, r.y, 1, 2);

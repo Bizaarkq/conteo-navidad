@@ -1,5 +1,6 @@
 ---
 import { asset } from "../lib/asset.js";
+import Curtain from "../components/Curtain.astro";
 import { chooseHoliday } from "../lib/holidays.js";
 
 const title = "¿Cuánto falta para la próxima fiesta?";
@@ -31,6 +32,7 @@ const preview = new URL(asset(`assets/icons/${id}-preview.jpg`), Astro.site);
 		<title>{title}</title>
 	</head>
 	<body>
+		<Curtain />
 		<slot />
 	</body>
 </html>

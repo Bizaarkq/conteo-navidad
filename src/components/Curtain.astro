@@ -1,0 +1,70 @@
+---
+// Covers the change from one holiday to another: it closes with the colour and the object of the
+// holiday that comes, and opens when that page is painted.
+import { asset } from "../lib/asset.js";
+import { chooseHoliday } from "../lib/holidays.js";
+
+const themes = import.meta.glob(["../themes/*.js", "!../themes/_*.js"], { eager: true, import: "default" }) as Record<string, any>;
+const colours = Object.fromEntries(Object.values(themes).map(({ id, background }) => [id, background]));
+const next = chooseHoliday(new Date()).id;
+const icons = asset("assets/icons/");
+const tree = asset("christmas-tree.svg");
+---
+
+<div id="curtain" class="curtain" aria-hidden="true"><img id="curtain-icon" alt="" width="132" height="132" /></div>
+<noscript><style>.curtain { display: none; }</style></noscript>
+
+<script is:inline define:vars={{ colours, next, icons, tree }}>
+  // Runs before the first paint, so the page never flashes in the wrong colour.
+  const curtain = document.getElementById("curtain");
+  window.dressCurtain = (search) => {
+    const params = new URLSearchParams(search);
+    const asked = params.get("fiesta");
+    const id = asked in colours ? asked : next;
+    const classic = id === "navidad" && params.has("clasica");
+    curtain.style.backgroundColor = classic ? "#4d0408" : colours[id];
+    document.getElementById("curtain-icon").src = classic ? tree : `${icons}${id}-192.png`;
+  };
+  window.dressCurtain(window.location.search);
+  // The sweater unravels and is knitted again over the page itself: nothing to cover there.
+  let unravelled = null;
+  try {
+    unravelled = sessionStorage.getItem("unravelled");
+    sessionStorage.removeItem("unravelled");
+  } catch {}
+  if (unravelled || new URLSearchParams(window.location.search).has("tejer")) curtain.classList.add("open");
+</script>
+
+<script>
+  import { fontReady, themeReady } from "../lib/current-holiday.js";
+
+  const CLOSE_MS = 320;
+  const FONT_WAIT_MS = 1500;
+  const curtain = document.getElementById("curtain")!;
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const open = () => curtain.classList.add("open");
+
+  themeReady
+    .then(() => Promise.race([fontReady, wait(FONT_WAIT_MS)]))
+    .then(nextFrame)
+    .then(nextFrame)
+    .finally(open);
+
+  document.addEventListener("click", async (event) => {
+    const link = (event.target as Element).closest?.("a[href]") as HTMLAnchorElement | null;
+    if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    // Only between holidays of this same page.
+    if (link.target || link.origin !== window.location.origin || link.pathname !== window.location.pathname || !link.search) return;
+    if (new URLSearchParams(link.search).has("tejer")) return;
+    event.preventDefault();
+    (window as any).dressCurtain(link.search);
+    curtain.classList.remove("open");
+    await wait(CLOSE_MS);
+    window.location.assign(link.href);
+  });
+  // The back button can bring this page back with the curtain closed.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) open();
+  });
+</script>

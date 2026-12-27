@@ -37,7 +37,7 @@ export default {
     burst: ["💘", "🌹"],                        // emojis thrown when it opens
     width: 100, height: 100, paint(ctx) {},
   },
-  createEffects() {},                           // optional, only for pixelated themes
+  createEffects({ light }) {},                  // optional, only for pixelated themes; light: slow device
   secret(width, height) {},                     // optional: { x, y, size, visible } of the retro record, in px
   thread(width, height) {},                     // optional: { x, y, size } of the loose thread, in px
 };

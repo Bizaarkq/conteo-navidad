@@ -1,4 +1,5 @@
-import { RENDER_MODE } from "./events.js";
+import { GIFT_CLOSED, GIFT_OPENED, RENDER_MODE } from "./events.js";
+import { createPartyGuard } from "./party-guard.js";
 import { createFrameMonitor, forcedMode, initialMode } from "./render-mode.js";
 
 // Shared by every component of the page: the mode is decided once, when this module loads.
@@ -32,6 +33,23 @@ export const prepareCompact = (task) => {
 export const isSceneCovered = () => isCompact() && document.body.classList.contains("gallery-on");
 
 applyMode();
+
+// Slow devices: if the last party closed the page, this one goes without fireworks and gifs.
+const SAFE_AFTER_MS = 60_000;
+const guard = createPartyGuard(window.localStorage, Date.now());
+let safeTimer;
+const partyIsSafe = () => {
+  clearTimeout(safeTimer);
+  guard.end();
+};
+export const isLite = () => isCompact() && guard.lite;
+window.addEventListener(GIFT_OPENED, () => {
+  if (!isCompact()) return;
+  guard.begin();
+  safeTimer = setTimeout(partyIsSafe, SAFE_AFTER_MS);
+});
+window.addEventListener(GIFT_CLOSED, partyIsSafe);
+window.addEventListener("pagehide", partyIsSafe);
 
 // A device can look capable and still be slow: if it cannot keep up, switch to compact for good.
 if (!isCompact() && !forcedMode(search)) {
