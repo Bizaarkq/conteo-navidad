@@ -31,6 +31,10 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const travel = () => {
+    try {
+      // The sweater already uncovered the next page: no curtain (see Curtain.astro).
+      sessionStorage.setItem("unravelled", "1");
+    } catch {}
     const params = new URLSearchParams(window.location.search);
     params.set("fiesta", "navidad");
     params.set("clasica", "");

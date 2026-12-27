@@ -537,7 +537,9 @@ export default {
   /** The loose thread at the hem, in screen pixels. */
   thread(width, height) {
     const { size, rows, wide } = layoutOf(width, height);
-    return { x: (wide ? 92 : 2) * size, y: (rows - 13) * size, size: (wide ? 11 : 10) * size };
+    // On short screens the gift would cover it.
+    const besideGift = width / 2 - 75 - size;
+    return { x: Math.min((wide ? 92 : 2) * size, besideGift), y: (rows - 13) * size, size: (wide ? 11 : 10) * size };
   },
   /** Where the old record peeks out of the pocket, in screen pixels: its top left corner and its diameter. */
   secret(width, height) {

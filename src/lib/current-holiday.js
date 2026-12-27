@@ -14,6 +14,8 @@ export const holidayStart = nextStart(holiday, new Date());
 export const classic = holiday.id === "navidad" && new URLSearchParams(search).has("clasica");
 const themes = import.meta.glob(["../themes/*.js", "!../themes/_*.js"]);
 
+let fontLoaded = Promise.resolve();
+
 const applyTheme = (theme) => {
   const { colors, font } = theme;
   document.querySelector('meta[name="theme-color"]').content = theme.background;
@@ -34,6 +36,10 @@ const applyTheme = (theme) => {
   // Lets the service worker keep it.
   link.crossOrigin = "anonymous";
   link.href = `https://fonts.googleapis.com/css2?family=${font.google}&display=swap`;
+  fontLoaded = new Promise((resolve) => {
+    link.onload = () => document.fonts.load(`24px ${font.family}`).then(resolve, resolve);
+    link.onerror = resolve;
+  });
   document.head.append(link);
 
   // The countdown goes under the object, and the lights come out of it.
@@ -60,6 +66,9 @@ document.title = `¿Cuánto falta para ${holiday.name}?`;
 
 /** The theme of the holiday on screen, or `null` for the classic Christmas. */
 export const themeReady = loadTheme();
+
+/** Settles once the letters of the theme can be drawn, or cannot be loaded. */
+export const fontReady = themeReady.then(() => fontLoaded);
 
 // Once the holiday is over, move on to the next one, but never in the middle of the party.
 const CHECK_MS = 30_000;
