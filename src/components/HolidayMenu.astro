@@ -1,8 +1,13 @@
+---
+import InstallApp from "./InstallApp.astro";
+---
+
 <div class="holiday-menu">
   <button id="holiday-menu-button" class="holiday-menu-button" type="button" aria-expanded="false" aria-controls="holiday-list" aria-label="Ver las fiestas del año">📅</button>
   <div id="holiday-list" class="holiday-list" hidden>
     <ul id="holiday-items"></ul>
     <button id="rehearse" type="button">Adelantar el conteo ⏩</button>
+    <InstallApp />
   </div>
 </div>
 

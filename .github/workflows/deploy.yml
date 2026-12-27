@@ -7,6 +7,9 @@ on:
     branches: [ main ]
   # Allows you to run this workflow manually from the Actions tab on GitHub.
   workflow_dispatch:
+  # Every night, so the app icon and the link preview follow the next holiday (00:15 in El Salvador)
+  schedule:
+    - cron: "15 6 * * *"
 
 # Allow this job to clone the repo and create a page deployment
 permissions:
@@ -17,6 +20,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TZ: America/El_Salvador
     steps:
       - name: Checkout your repository using git
         uses: actions/checkout@v4

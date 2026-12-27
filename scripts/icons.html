@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8" />
+<script type="module">
+  // Draws the app icons and the link previews of every holiday and hands them to build-icons.mjs.
+  import { HOLIDAYS } from "/src/lib/holidays.js";
+  import { createObject, paintScene } from "/src/lib/theme-stage.js";
+
+  const make = (width, height) => Object.assign(document.createElement("canvas"), { width, height });
+  const send = async (name, canvas, type = "image/png", quality) => {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+    await fetch(`/save/${name}`, { method: "POST", body: blob });
+  };
+
+  const drawObject = (theme) => {
+    const { object, pixelated } = theme;
+    const canvas = make(1, 1);
+    // Large enough to be shrunk, never enlarged; pixel art keeps its own size.
+    createObject(canvas, theme, 4000, pixelated ? 270 : 1080 * 4)(0);
+    return { canvas, ratio: object.width / object.height, pixelated };
+  };
+
+  const drawIcon = (theme, size, { round }) => {
+    const canvas = make(size, size);
+    const ctx = canvas.getContext("2d");
+    if (round) {
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, size * 0.22);
+      ctx.clip();
+    }
+    ctx.fillStyle = theme.background;
+    ctx.fillRect(0, 0, size, size);
+    const glow = ctx.createRadialGradient(size / 2, size * 0.52, 0, size / 2, size * 0.52, size * 0.7);
+    glow.addColorStop(0, `rgba(${theme.lights[0]},0.75)`);
+    glow.addColorStop(1, `rgba(${theme.lights[0]},0)`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, size, size);
+    const { canvas: object, ratio, pixelated } = drawObject(theme);
+    // It hangs from the edge. Phones may crop the maskable one to a circle.
+    const box = round ? 0.9 : 0.82;
+    const height = Math.min(size * box, (size * (round ? 0.84 : 0.66)) / ratio);
+    ctx.imageSmoothingEnabled = !pixelated;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(object, (size - height * ratio) / 2, size * box - height, height * ratio, height);
+    return canvas;
+  };
+
+  const drawPreview = (theme) => {
+    const canvas = make(1200, 630);
+    const ctx = canvas.getContext("2d");
+    const scene = make(1, 1);
+    paintScene(scene, theme, 1200, 630);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(scene, 0, 0, parseFloat(scene.style.width), parseFloat(scene.style.height));
+    const { canvas: object, ratio, pixelated } = drawObject(theme);
+    const height = Math.min(400, 520 / ratio);
+    ctx.imageSmoothingEnabled = !pixelated;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(object, 600 - (height * ratio) / 2, 0, height * ratio, height);
+    return canvas;
+  };
+
+  // The small mark of Android notifications: white on transparent, a calendar page.
+  const drawBadge = () => {
+    const canvas = make(96, 96);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.roundRect(12, 18, 72, 66, 10);
+    ctx.rect(28, 8, 8, 18);
+    ctx.rect(60, 8, 8, 18);
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillRect(20, 36, 56, 40);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.beginPath();
+    ctx.arc(48, 56, 11, 0, Math.PI * 2);
+    ctx.fill();
+    return canvas;
+  };
+
+  try {
+    for (const { id } of HOLIDAYS) {
+      const { default: theme } = await import(`/src/themes/${id}.js`);
+      await send(`${id}-512.png`, drawIcon(theme, 512, { round: true }));
+      await send(`${id}-192.png`, drawIcon(theme, 192, { round: true }));
+      await send(`${id}-maskable.png`, drawIcon(theme, 512, { round: false }));
+      await send(`${id}-preview.jpg`, drawPreview(theme), "image/jpeg", 0.85);
+    }
+    await send("badge.png", drawBadge());
+    await fetch("/done", { method: "POST" });
+  } catch (error) {
+    await fetch("/done", { method: "POST", body: error.stack });
+  }
+</script>

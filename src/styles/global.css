@@ -1670,6 +1670,29 @@ body.gallery-on .holiday-menu {
   cursor: pointer;
 }
 
+.app-options button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 6px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font: bold 1rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.app-options p {
+  margin: 10px 8px 4px;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.app-options [hidden] {
+  display: none;
+}
+
+.app-options button:focus-visible,
 .holiday-menu-button:focus-visible,
 .holiday-list a:focus-visible,
 #rehearse:focus-visible {

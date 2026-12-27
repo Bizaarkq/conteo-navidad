@@ -1,3 +1,4 @@
+import { asset } from "./asset.js";
 import { chooseHoliday, isOver, nextStart, requestedHoliday } from "./holidays.js";
 import { objectSize } from "./theme-stage.js";
 
@@ -15,6 +16,7 @@ const themes = import.meta.glob(["../themes/*.js", "!../themes/_*.js"]);
 
 const applyTheme = (theme) => {
   const { colors, font } = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme.background;
   const properties = {
     "--theme-background": theme.background,
     "--gold": colors.number,
@@ -29,6 +31,8 @@ const applyTheme = (theme) => {
 
   const link = document.createElement("link");
   link.rel = "stylesheet";
+  // Lets the service worker keep it.
+  link.crossOrigin = "anonymous";
   link.href = `https://fonts.googleapis.com/css2?family=${font.google}&display=swap`;
   document.head.append(link);
 
@@ -51,6 +55,7 @@ const loadTheme = async () => {
 
 root.dataset.holiday = classic ? "navidad-clasica" : holiday.id;
 root.classList.toggle("themed", !classic);
+document.getElementById("tab-icon").href = asset(`assets/icons/${holiday.id}-192.png`);
 document.title = `¿Cuánto falta para ${holiday.name}?`;
 
 /** The theme of the holiday on screen, or `null` for the classic Christmas. */

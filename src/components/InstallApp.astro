@@ -1,0 +1,91 @@
+---
+// Lives inside the holiday menu: install the page as an app, and the daily count.
+---
+
+<div class="app-options">
+  <button id="install-app" type="button" hidden>Instalar como app 📲</button>
+  <p id="install-hint" hidden>Para instalarla: Compartir → Agregar a inicio 📲</p>
+  <button id="daily-count" type="button" aria-pressed="false" hidden>Avisarme cuánto falta 🔔</button>
+  <p id="daily-blocked" role="status" hidden>El navegador tiene bloqueadas las notificaciones de esta página.</p>
+</div>
+
+<script>
+  import { asset } from "../lib/asset.js";
+  import { buildCalendar } from "../lib/calendar.js";
+  import { isTv } from "../lib/render-mode.js";
+
+  const DAYS_AHEAD = 400;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const VISITED_AFTER_MS = 6000;
+  const byId = (id: string) => document.getElementById(id)!;
+  const install = byId("install-app");
+  const daily = byId("daily-count");
+
+  const installed = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+  // iPads say they are a Mac, but no Mac has a touch screen.
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  byId("install-hint").hidden = installed || !isApple;
+
+  let prompt: any = null;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    prompt = event;
+    install.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => (install.hidden = true));
+  install.addEventListener("click", () => {
+    install.hidden = true;
+    prompt?.prompt();
+    prompt = null;
+  });
+
+  const start = async () => {
+    await navigator.serviceWorker.register(asset("sw.js"));
+    const registration: any = await navigator.serviceWorker.ready;
+    const send = (type: string, value?: unknown, ports: MessagePort[] = []) =>
+      registration.active.postMessage({ type, value }, ports);
+
+    send("calendar", buildCalendar(new Date(), DAYS_AHEAD));
+    setTimeout(() => {
+      const files = performance.getEntriesByType("resource").map(({ name }) => name);
+      send("visited", [window.location.href, ...files]);
+    }, VISITED_AFTER_MS);
+
+    if (!("Notification" in window)) return;
+    const show = (on: boolean) => {
+      daily.setAttribute("aria-pressed", String(on));
+      daily.textContent = on ? "Aviso diario activado ✅" : "Avisarme cuánto falta 🔔";
+    };
+    // Only some browsers wake the app once a day, and only when it is installed; the rest update
+    // the count when it opens.
+    const wakeDaily = () => registration.periodicSync?.register("days-left", { minInterval: DAY_MS / 2 }).catch(() => {});
+
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = ({ data }) => {
+      const on = data && Notification.permission === "granted";
+      show(on);
+      // It may have been turned on before installing the app.
+      if (on) wakeDaily();
+      daily.hidden = false;
+    };
+    send("status", null, [port2]);
+
+    daily.addEventListener("click", async () => {
+      const turnOn = daily.getAttribute("aria-pressed") !== "true";
+      if (turnOn) {
+        const permission = await Notification.requestPermission();
+        byId("daily-blocked").hidden = permission !== "denied";
+        if (permission !== "granted") return;
+      }
+      send("notify", turnOn);
+      show(turnOn);
+      if (turnOn) wakeDaily();
+      else registration.periodicSync?.unregister("days-left").catch(() => {});
+    });
+  };
+
+  // Televisions have little memory and nowhere to install it.
+  if (import.meta.env.PROD && "serviceWorker" in navigator && !isTv(navigator.userAgent)) {
+    start().catch((error) => console.warn("The app is not available offline:", error));
+  }
+</script>
