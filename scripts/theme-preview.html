@@ -1,0 +1,38 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><body style="margin:0;background:#888;width:1700px;height:1130px;position:relative;font:14px sans-serif">
+<script type="module">
+import { createObject, objectSize, paintFlyer, paintParticles, paintScene, fitEffects, pixelSize } from "/src/lib/theme-stage.js";
+const id = new URLSearchParams(location.search).get("id");
+const { default: theme } = await import(`/src/themes/${id}.js`);
+const font = document.createElement("link"); font.rel = "stylesheet";
+font.href = `https://fonts.googleapis.com/css2?family=${theme.font.google}&display=swap`; document.head.append(font);
+const place = (el, x, y, parent = document.body) => { Object.assign(el.style, { position: "absolute", left: `${x}px`, top: `${y}px` }); parent.append(el); return el; };
+let seed = 5; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const frame = (x, y, w, h, time) => {
+  const box = place(document.createElement("div"), x, y);
+  Object.assign(box.style, { width: `${w}px`, height: `${h}px`, overflow: "hidden", background: theme.background });
+  paintScene(place(document.createElement("canvas"), 0, 0, box), theme, w, h);
+  const size = pixelSize(theme, w, h);
+  const fall = place(document.createElement("canvas"), 0, 0, box), area = fitEffects(fall, theme, w, h);
+  if (theme.createEffects) { const fx = theme.createEffects(); for (let i = 0; i < 90; i++) fx.step(area.ctx, 1 / 30, { width: area.width, height: area.height, celebrating: true }); }
+  const sprites = paintParticles(theme);
+  for (let i = 0; i < Math.min(220, (w * h) / 9000) * theme.particles.density; i++) {
+    const s = sprites[i % sprites.length];
+    area.ctx.save(); area.ctx.translate(random() * area.width, random() * area.height); if (theme.particles.spin) area.ctx.rotate(random() * 6.28);
+    area.ctx.drawImage(s.image, -s.width / 2, -s.height / 2, s.width, s.height); area.ctx.restore();
+  }
+  const o = objectSize(theme, w, h);
+  createObject(place(document.createElement("canvas"), Math.round((w - o.width) / 2), 0, box), theme, w, h)(time);
+  const k = theme.font.scale ?? 1, c = theme.colors, n = Math.min(h * 0.24, w * 0.4) * k, t = Math.min(h * 0.055, w * 0.09) * k;
+  const line = (d) => [[-d, -d], [d, -d], [-d, d], [d, d]].map(([a, b]) => `${a}px ${b}px 0 ${c.outline}`).join(",");
+  const text = place(document.createElement("div"), 0, o.height + 6, box);
+  Object.assign(text.style, { width: "100%", textAlign: "center", fontFamily: theme.font.family, fontWeight: 700, lineHeight: 1.15 });
+  text.innerHTML = `<div style="font-size:${t}px;color:${c.text};text-shadow:${line(2)}">Quedan solo</div><div style="font-size:${n}px;line-height:1;color:${c.number};text-shadow:0 5px 0 ${c.numberShadow},${line(3)}">28</div><div style="font-size:${t}px;color:${c.accent};text-shadow:${line(2)}">10h : 26m : 45s</div><div style="font-size:${t}px;color:${c.text};text-shadow:${line(2)}">¡para la fiesta, señor!</div>`;
+};
+frame(0, 0, 1280, 720, 0.3);
+frame(1300, 0, 390, 844, 1.4);
+for (let i = 0; i < 4; i++) createObject(place(document.createElement("canvas"), 20 + i * 230, 740), theme, 1300, 1300)(i * 0.55);
+paintParticles(theme, 4).forEach((s, i) => { const el = place(s.image, 950 + (i % 4) * 85, 740 + Math.floor(i / 4) * 85); el.style.width = `${s.width * (theme.pixelated ? 12 : 3)}px`; el.style.imageRendering = theme.pixelated ? "pixelated" : "auto"; });
+const flyer = paintFlyer(theme, theme.pixelated ? 1 : 1); const { width, height, frames } = theme.flyer; const z = theme.pixelated ? 4 : 1;
+for (let f = 0; f < Math.min(frames, 4); f++) { const c = place(document.createElement("canvas"), 1300 + (f % 2) * 200, 860 + Math.floor(f / 2) * 130); c.width = width; c.height = height; c.style.width = `${Math.min(190, width * z)}px`; c.style.background = theme.background; c.style.imageRendering = theme.pixelated ? "pixelated" : "auto"; c.getContext("2d").drawImage(flyer, 0, -f * height); }
+document.title = "ready";
+</script></body></html>

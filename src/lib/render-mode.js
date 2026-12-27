@@ -60,3 +60,9 @@ export const createFrameMonitor = () => {
     return slowWindows >= SLOW_WINDOWS;
   };
 };
+
+// Slow frames up to this long still count in full: cutting them shorter shows as slow motion.
+const MAX_FRAME_SECONDS = 0.25;
+
+/** Seconds an animation has to advance between two frames, without jumping after a freeze. */
+export const frameSeconds = (time, last) => Math.min((time - last) / 1000, MAX_FRAME_SECONDS);

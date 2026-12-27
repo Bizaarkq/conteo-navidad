@@ -23,5 +23,5 @@ const scoreFormat = new Intl.NumberFormat("es", { useGrouping: "always" });
 export const formatScore = (score) => scoreFormat.format(score);
 
 /** The message shared after a snowball round. */
-export const buildScoreShareText = (score) =>
-  `Hice ${formatScore(score)} puntos en 30 segundos tirándole bolas de nieve a los que bailan ❄️🎯\n¿Me superas mientras esperas la Navidad?`;
+export const buildScoreShareText = (score, holidayName = "Navidad") =>
+  `Hice ${formatScore(score)} puntos en 30 segundos tirándole bolas de nieve a los que bailan ❄️🎯\n¿Me superas mientras esperas ${holidayName}?`;

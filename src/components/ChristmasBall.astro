@@ -38,6 +38,7 @@
 <div id="party-lights" class="party-lights" aria-hidden="true"></div>
 
 <script>
+  import { holiday, themeReady } from "../lib/current-holiday.js";
   import { isCompact, onCompact, prepareCompact } from "../lib/device-mode.js";
   import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { visibleDots } from "../lib/ornament.js";
@@ -93,9 +94,12 @@
   const lights = document.getElementById("party-lights")!;
   let lightsTimer: number | undefined;
   let compactLights: HTMLCanvasElement[] | null = null;
+  let colours: string[] = [];
+  // Other holidays hang their own object and only use the lights.
+  const hasBall = holiday.id === "navidad";
   const getLights = () => {
-    if (!isCompact()) return createPartyLights();
-    compactLights ??= createPartyLights(true);
+    if (!isCompact()) return createPartyLights(false, colours);
+    compactLights ??= createPartyLights(true, colours);
     return compactLights;
   };
 
@@ -114,7 +118,10 @@
     lights.replaceChildren();
     updateLights(document.body.classList.contains("music-playing"));
   });
-  prepareCompact(getLights);
+  themeReady.then((theme: any) => {
+    colours = theme?.lights ?? [];
+    prepareCompact(getLights);
+  });
 
   render();
   window.addEventListener(MUSIC_STATE, (event) => {
@@ -122,7 +129,7 @@
     updateLights(playing);
     cancelAnimationFrame(frame);
     // In compact mode the ball only sways: turning its dots repaints it on every frame.
-    if (playing && !reducedMotion && !isCompact()) {
+    if (playing && hasBall && !reducedMotion && !isCompact()) {
       last = performance.now();
       frame = requestAnimationFrame(spin);
     }
@@ -132,6 +139,7 @@
   window.addEventListener(
     GIFT_OPENED,
     (event) => {
+      if (!hasBall) return;
       stage.hidden = false;
       if (reducedMotion || isCompact()) return;
 
@@ -153,6 +161,7 @@
 
   // Closing the gift: the ball flies back into it and the stage is put away.
   window.addEventListener(GIFT_CLOSED, (event) => {
+    if (!hasBall) return;
     if (reducedMotion || isCompact()) {
       stage.hidden = true;
       return;

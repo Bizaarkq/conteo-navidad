@@ -15,6 +15,10 @@
 }
 
 :root {
+  --display-font: 'Henny Penny', sans-serif;
+  --font-scale: 1;
+  --text: #fff;
+  --outline: #000;
   --red: #c40000;
   --gold: #ffdb58;
   --panel: rgba(0, 0, 0, 0.78);
@@ -40,12 +44,16 @@ body {
 }
 
 body {
+  background: var(--theme-background, #1a0505);
+}
+
+[data-holiday='navidad'] body {
   background: #1a0505 url('/src/assets/back-wide.webp') center / cover no-repeat fixed;
 }
 
 /* Tall screens only show the middle of the picture: a crop keeps it sharp without the rest */
 @media (max-aspect-ratio: 2/3) {
-  body {
+  [data-holiday='navidad'] body {
     background-image: url('/src/assets/back-tall.webp');
   }
 }
@@ -76,26 +84,26 @@ body::-webkit-scrollbar {
 }
 
 .phrase {
-  font-family: 'Henny Penny', sans-serif;
+  font-family: var(--display-font);
   font-weight: bold;
-  font-size: clamp(2.2rem, 10vw, 6rem);
+  font-size: calc(clamp(2.2rem, 10vw, 6rem) * var(--font-scale));
   line-height: 1.1;
   text-align: center;
-  color: #fff;
+  color: var(--text);
   text-shadow:
-    -2px -2px 0 #000,
-    2px -2px 0 #000,
-    -2px 2px 0 #000,
-    2px 2px 0 #000,
+    -2px -2px 0 var(--outline),
+    2px -2px 0 var(--outline),
+    -2px 2px 0 var(--outline),
+    2px 2px 0 var(--outline),
     0 6px 18px rgba(0, 0, 0, 0.6);
 }
 
 .phrase-top {
-  font-size: clamp(1.8rem, min(8vw, 6vh), 4rem);
+  font-size: calc(clamp(1.8rem, min(8vw, 6vh), 4rem) * var(--font-scale));
 }
 
 .phrase-bottom {
-  font-size: clamp(1.8rem, min(8vw, 6vh), 4rem);
+  font-size: calc(clamp(1.8rem, min(8vw, 6vh), 4rem) * var(--font-scale));
   margin-top: clamp(0.5rem, 2vh, 1.25rem);
 }
 
@@ -108,12 +116,12 @@ body::-webkit-scrollbar {
 }
 
 .hero-number {
-  font-family: 'Henny Penny', sans-serif;
-  font-size: clamp(6rem, min(42vw, 26vh), 15rem);
+  font-family: var(--display-font);
+  font-size: calc(clamp(6rem, min(42vw, 26vh), 15rem) * var(--font-scale));
   line-height: 1;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
-  -webkit-text-stroke: 3px #000;
+  -webkit-text-stroke: 3px var(--outline);
   paint-order: stroke fill;
   text-shadow:
     0 6px 0 var(--red),
@@ -122,20 +130,20 @@ body::-webkit-scrollbar {
 }
 
 #countdown-container > .hero-number {
-  font-size: clamp(3.5rem, 18vw, 9rem);
+  font-size: calc(clamp(3.5rem, 18vw, 9rem) * var(--font-scale));
   margin: 0.5rem 0 1rem;
 }
 
 .hero-label {
   margin-top: -0.25em;
   font-weight: bold;
-  font-size: clamp(2rem, min(9vw, 6vh), 3.5rem);
-  color: #fff;
+  font-size: calc(clamp(2rem, min(9vw, 6vh), 3.5rem) * var(--font-scale));
+  color: var(--text);
   text-shadow:
-    -2px -2px 0 #000,
-    2px -2px 0 #000,
-    -2px 2px 0 #000,
-    2px 2px 0 #000;
+    -2px -2px 0 var(--outline),
+    2px -2px 0 var(--outline),
+    -2px 2px 0 var(--outline),
+    2px 2px 0 var(--outline);
 }
 
 /* The rest of the time, as one compact ticking line */
@@ -147,7 +155,7 @@ body::-webkit-scrollbar {
   border: 2px solid var(--red);
   border-radius: 999px;
   box-shadow: 0 0 15px rgba(255, 255, 255, 0.45);
-  color: #fff;
+  color: var(--text);
   font-weight: bold;
 }
 
@@ -157,21 +165,21 @@ body::-webkit-scrollbar {
 }
 
 .clock-value {
-  font-size: clamp(2rem, min(9vw, 6vh), 3rem);
+  font-size: calc(clamp(2rem, min(9vw, 6vh), 3rem) * var(--font-scale));
   line-height: 1;
-  color: var(--gold);
+  color: var(--clock-digits, var(--gold));
   font-variant-numeric: tabular-nums;
 }
 
 .clock-label {
   margin-left: 0.1em;
-  font-size: clamp(1.1rem, 4.5vw, 1.6rem);
+  font-size: calc(clamp(1.1rem, 4.5vw, 1.6rem) * var(--font-scale));
   color: rgba(255, 255, 255, 0.85);
 }
 
 .clock-sep {
   margin: 0 0.35em;
-  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  font-size: calc(clamp(1.6rem, 7vw, 2.4rem) * var(--font-scale));
   color: var(--red);
 }
 
@@ -317,7 +325,7 @@ html.shovel * {
   background: rgba(40, 0, 6, 0.75);
   border: 1px solid rgba(255, 210, 74, 0.5);
   color: #fff;
-  font-family: 'Henny Penny', sans-serif;
+  font-family: var(--display-font);
   font-size: 1rem;
   pointer-events: none;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
@@ -363,7 +371,7 @@ html.shovel * {
   background: linear-gradient(180deg, #5a0710, #2a0206);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
   color: #fff;
-  font-family: 'Henny Penny', sans-serif;
+  font-family: var(--display-font);
   text-align: right;
   cursor: pointer;
   animation: round-result-in 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
@@ -443,7 +451,7 @@ html.shovel * {
 }
 
 .score-finale-title {
-  font-family: 'Henny Penny', sans-serif;
+  font-family: var(--display-font);
   font-size: clamp(1.6rem, 7vw, 2.6rem);
   color: #fff1b8;
   text-shadow: 0 3px 0 #7a0a10, 0 0 14px rgba(0, 0, 0, 0.6);
@@ -451,7 +459,7 @@ html.shovel * {
 }
 
 .score-finale-number {
-  font-family: 'Henny Penny', sans-serif;
+  font-family: var(--display-font);
   font-size: clamp(4rem, 21vw, 10rem);
   line-height: 1;
   color: var(--gold);
@@ -464,7 +472,7 @@ html.shovel * {
 }
 
 .score-finale-unit {
-  font-family: 'Henny Penny', sans-serif;
+  font-family: var(--display-font);
   font-size: clamp(1.2rem, 5vw, 2rem);
   color: #fff;
   text-shadow: 0 2px 0 #7a0a10;
@@ -675,7 +683,7 @@ body.gallery-on .gallery {
   border-radius: 999px;
   background: #fff;
   color: #7a0a10;
-  font-family: 'Henny Penny', sans-serif;
+  font-family: var(--display-font);
   font-size: 0.85rem;
   text-align: center;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
@@ -716,7 +724,7 @@ body.gallery-on .gallery {
   position: fixed;
   z-index: 118;
   transform: translate(-50%, -50%);
-  font-family: 'Henny Penny', sans-serif;
+  font-family: var(--display-font);
   font-size: 1.4rem;
   color: #ffd24a;
   text-shadow: 0 2px 0 #7a0a10, 0 0 8px rgba(0, 0, 0, 0.6);
@@ -1202,7 +1210,7 @@ body.player-open #main-container {
 }
 
 /* Compact mode (TVs and slow devices): no effects that repaint big areas on every frame */
-.compact body {
+.compact[data-holiday] body {
   background-attachment: scroll;
 }
 
@@ -1266,6 +1274,150 @@ body.player-open #main-container {
 .compact body.gallery-on .santa-sky,
 .compact body.gallery-on .ornament-stage {
   display: none;
+}
+
+/* Holidays with their own theme: scene, effects and an object hanging from the top */
+.holiday-stage canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.holiday-stage .holiday-object {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.themed #main-container {
+  justify-content: flex-start;
+  padding-top: calc(var(--object-height, 27vh) + 0.5rem);
+}
+
+.themed .phrase,
+.themed .clock,
+.themed .hero-label {
+  font-family: var(--display-font);
+}
+
+.themed .hero-count {
+  margin: clamp(0.25rem, 1.5vh, 1rem) 0;
+}
+
+.themed .hero-count .hero-number {
+  font-size: calc(clamp(5rem, min(38vw, 20vh), 13rem) * var(--font-scale));
+}
+
+.themed .hero-label {
+  margin-top: 0;
+}
+
+.themed body.gallery-on .holiday-object {
+  display: none;
+}
+
+.compact.themed body.gallery-on #holiday-effects {
+  display: none;
+}
+
+.santa-flight.flyer {
+  overflow: hidden;
+}
+
+.flyer-strip {
+  display: block;
+  width: 100%;
+  will-change: transform;
+}
+
+/* The other holidays of the year */
+.holiday-menu {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 105;
+}
+
+body.gallery-on .holiday-menu {
+  display: none;
+}
+
+.holiday-menu-button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--panel);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.holiday-list {
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - 84px);
+  margin-top: 8px;
+  padding: 8px;
+  overflow-y: auto;
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  background: rgba(10, 5, 20, 0.94);
+  font-family: system-ui, sans-serif;
+}
+
+.holiday-list[hidden] {
+  display: none;
+}
+
+.holiday-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.holiday-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.holiday-list a:hover,
+.holiday-list a[aria-current] {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.holiday-days {
+  margin-left: 12px;
+  color: var(--gold);
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+#rehearse {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gold);
+  color: #1a0505;
+  font: bold 1rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.holiday-menu-button:focus-visible,
+.holiday-list a:focus-visible,
+#rehearse:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

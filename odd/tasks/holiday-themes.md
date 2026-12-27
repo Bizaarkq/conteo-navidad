@@ -1,0 +1,28 @@
+# Holiday themes
+Objective: turn the Christmas countdown into a countdown for every holiday, each with its own art. Branch: `feat/holiday-themes`.
+Delivery: Año Nuevo is published first (authorized, before Dec 31); the other themes are shown before publishing. Tests: `npm test`; previews: `npm run theme:shot -- <id>`.
+
+## Specs
+- S1. "hagamos un listado de las festividades del año, y que vaya siendo un conteo regresivo de cada festividad, siempre la idea global pero cambie por ejemplo, el fondo, la bola que gira, y en lugar de nieve puede ser segun el tipo que se relaciona con la festividad"
+- S2. Holidays: Año Nuevo (Jan 1), San Valentín (Feb 14), Semana Santa (movable), Día de la Madre (May 10), Día del Padre (Jun 17), Fiestas Agostinas (Aug 6), Independencia (Sep 15), Halloween (Oct 31), Navidad (Dec 25). "quitaria dia de la cruz, y ya, las demás me parece bien como está". Assumption: El Salvador dates.
+- S3. "que tal si usamos diferentes tipos de arte?, pixelart, caricatura, o algo por ejemplo como el arte de fernando llort?" Drawn in code. Original drawings, never copies of an artist's works.
+- S4. The page moves to the next holiday by itself, and a menu shows the others. Only the art of the holiday on screen is downloaded. Holidays without finished art are skipped.
+- S5. Must stay fluid on an LG TV (compact mode); same structure in every theme: object on top, big number, gift with music, game. Christmas stays as it is.
+- S6. "la nieve a veces parece ralentizarse": slow frames must not look like slow motion.
+- S7. "sí, intégralo al sitio y publícalo antes del 31, y trabaja en segundo plano los demás, ahorita lanza varios sub agentes"
+
+## Tasks
+- [ ] T1 (S1, S5) Theme contract, stage and preview tool. Route: inline.
+- [ ] T2 (S1, S2, S4, S6) Integrate the themes in the page with Año Nuevo, publish. Route: inline.
+- [ ] T3 (S3) San Valentín, tender cartoon. Route: delegated (parallel unit).
+- [ ] T4 (S3) Semana Santa, sawdust carpet from above. Route: delegated (parallel unit).
+- [ ] T5 (S3) Día de la Madre, paper cut-out flowers. Route: delegated (parallel unit).
+- [ ] T6 (S3) Día del Padre, retro comic. Route: delegated (parallel unit).
+- [ ] T7 (S3) Fiestas Agostinas and Independencia, inspired by La Palma folk art. Route: delegated (parallel unit).
+- [ ] T8 (S3) Halloween, spooky cartoon. Route: delegated (parallel unit).
+- [ ] T9 (S4, S5) Review the art, register approved themes, publish after the user sees them. Route: inline.
+
+## Log
+- L1 (2026-12-27): user requests quoted in S1, S2, S3, S6 and S7. The user approved the Año Nuevo pixel art sample.
+- 2026-12-27: T2 integrated inline: calendar with Easter (`src/lib/holidays.js`), automatic move to the next holiday, menu, rehearsal button, themed particles, lights and flyer. Checked in Chrome: countdown, arrival, party, gallery, phone compact, Christmas unchanged; no page errors. Not checked on the LG TV.
+- 2026-12-27: T3-T8 drawn by six parallel workers; contract test passes for each. They stay out of the release (`ready: false`) until the user sees them.

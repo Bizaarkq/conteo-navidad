@@ -30,6 +30,10 @@ const art = `url(${asset("assets/santa-shadow.webp")})`;
 
 <script>
   // Every so often the shadow of Santa's sleigh crosses the sky behind the page.
+  import { themeReady } from "../lib/current-holiday.js";
+  import { isCompact } from "../lib/device-mode.js";
+  import { paintFlyer, pixelSize } from "../lib/theme-stage.js";
+
   const flight = document.getElementById("santa-flight")!;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const FIRST_PASS_MS = 4000;
@@ -64,5 +68,28 @@ const art = `url(${asset("assets/santa-shadow.webp")})`;
     setTimeout(pass, between(GAP_MS));
   };
 
-  if (!reducedMotion) setTimeout(pass, FIRST_PASS_MS);
+  // Other holidays send their own flyer: a strip of frames slid like the dancing gifs.
+  const FLYER_FRAME_MS = 130;
+  const useFlyer = (theme: any) => {
+    const { innerWidth: width, innerHeight: height } = window;
+    const { flyer } = theme;
+    const scale = theme.pixelated
+      ? pixelSize(theme, width, height)
+      : Math.min((width * 0.4) / flyer.width, (height * 0.22) / flyer.height);
+    const strip = paintFlyer(theme, isCompact() ? 1 : 2);
+    strip.className = "flyer-strip";
+    strip.style.imageRendering = theme.pixelated ? "pixelated" : "auto";
+    strip.style.animation = `strip-dance ${flyer.frames * FLYER_FRAME_MS}ms steps(${flyer.frames}) infinite`;
+    flight.replaceChildren(strip);
+    flight.classList.add("flyer");
+    flight.style.width = `${Math.round(flyer.width * scale)}px`;
+    flight.style.height = `${Math.round(flyer.height * scale)}px`;
+  };
+
+  if (!reducedMotion) {
+    themeReady.then((theme) => {
+      if (theme) useFlyer(theme);
+      setTimeout(pass, FIRST_PASS_MS);
+    });
+  }
 </script>

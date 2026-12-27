@@ -67,9 +67,19 @@ const createLayer = ({ className, patterns = [], beams }, size) => {
   return canvas;
 };
 
+/** The layers with the colours of a theme ("r,g,b", one per pattern) instead of the Christmas ones. */
+const colourLayers = (colours) => {
+  let next = 0;
+  return LAYERS.map((layer) => ({
+    ...layer,
+    patterns: layer.patterns?.map((pattern) => ({ ...pattern, glow: colours[next++] ?? pattern.glow })),
+  }));
+};
+
 /** Paints the light layers thrown by the ball, ready to be added to .party-lights. */
-export const createPartyLights = (compact = false) => {
-  if (!compact) return LAYERS.map((layer) => createLayer(layer, BITMAP_SIZE));
-  const patterns = LAYERS.flatMap((layer) => layer.patterns ?? []);
+export const createPartyLights = (compact = false, colours = []) => {
+  const layers = colourLayers(colours);
+  if (!compact) return layers.map((layer) => createLayer(layer, BITMAP_SIZE));
+  const patterns = layers.flatMap((layer) => layer.patterns ?? []);
   return [createLayer({ className: "party-lights-layer", patterns, beams: true }, COMPACT_BITMAP_SIZE)];
 };

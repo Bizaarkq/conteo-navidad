@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createFrameMonitor, initialMode, isTv } from "./render-mode.js";
+import { createFrameMonitor, frameSeconds, initialMode, isTv } from "./render-mode.js";
 
 const LG = "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Safari/537.36 WebAppManager";
 const SAMSUNG = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/6.0 TV Safari/537.36";
@@ -65,4 +65,13 @@ test("frame monitor ignores the time spent in a hidden tab", () => {
   const monitor = createFrameMonitor();
   assert.equal(run(monitor, 60, 0, 6), false);
   assert.equal(run(monitor, 60, 60_000, 6), false);
+});
+
+test("frameSeconds keeps the real speed when frames are slow", () => {
+  assert.equal(frameSeconds(1016, 1000), 0.016);
+  assert.equal(frameSeconds(1120, 1000), 0.12);
+});
+
+test("frameSeconds does not jump after a long freeze", () => {
+  assert.equal(frameSeconds(9000, 1000), 0.25);
 });
