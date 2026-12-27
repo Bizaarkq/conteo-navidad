@@ -2,6 +2,8 @@
 // Shares a personal date: a code to point a phone at, for example from the television, and its link.
 ---
 
+<button id="share-open" class="share-open" type="button" hidden><span class="share-open-label">Compartir </span>🔗</button>
+
 <div id="share-date" class="share-date" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden>
   <div class="share-card">
     <h2 id="share-title"></h2>
@@ -17,7 +19,7 @@
 
 <script>
   import { shareHash } from "../lib/custom-dates.js";
-  import { SHARE_DATE } from "../lib/events.js";
+  import { holiday } from "../lib/current-holiday.js";
 
   // Whole pixels per square keep the code sharp; the white border is part of the standard.
   const DOT = 8;
@@ -27,8 +29,8 @@
   const send = document.getElementById("share-send")!;
   const done = document.getElementById("share-close")!;
   const status = document.getElementById("share-status")!;
+  const opener = document.getElementById("share-open")!;
   let shared: any = null;
-  let opener: HTMLElement | null = null;
 
   const paintCode = async (url: string) => {
     const { encode } = await import("uqr");
@@ -43,22 +45,24 @@
     code.hidden = false;
   };
 
-  window.addEventListener(SHARE_DATE, ((event: CustomEvent) => {
-    const { name, emoji, custom } = event.detail;
+  // Only the personal dates: the holidays of the year are already on everybody's page.
+  const { name, emoji, custom } = holiday as any;
+  opener.hidden = !custom;
+  opener.setAttribute("aria-label", `Compartir ${name}`);
+  opener.addEventListener("click", () => {
     const url = window.location.origin + window.location.pathname + shareHash(custom);
     shared = { title: name, text: `Cuenta regresiva para ${name} ${emoji}`, url };
-    opener = document.activeElement as HTMLElement;
     document.getElementById("share-title")!.textContent = `${emoji} ${name}`;
     status.textContent = "";
     code.hidden = true;
     dialog.hidden = false;
     send.focus();
     paintCode(url).catch(() => (status.textContent = "No se pudo dibujar el código: envía el enlace."));
-  }) as EventListener);
+  });
 
   const close = () => {
     dialog.hidden = true;
-    opener?.focus();
+    opener.focus();
   };
   send.addEventListener("click", async () => {
     // Closing the share sheet without choosing anybody is not an error.

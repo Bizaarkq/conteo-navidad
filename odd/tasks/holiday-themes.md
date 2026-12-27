@@ -57,3 +57,4 @@ Delivery: Año Nuevo is published first (authorized, before Dec 31); the other t
 - 2026-12-27: oEmbed answers 404 for YouTube Music playlists that do play, so what a person adds is no longer refused for being private, only warned about; if none of it plays, the music of the site does. The user's own link was never seen, so the exact cause is unknown.
 - 2026-12-27: `npm audit fix`: 25 warnings to 9. The critical one left is Astro 5, in features this static site does not use with outside data. Fixing it needs Astro 7, which asks for Node 22.23.4 or newer. Rechecked in Chrome and Chromium 79.
 - 2026-12-27, user: "ah ya entendí, sí, publícalo" (the QR code).
+- 2026-12-27, user: "y mejora lo de compartir ponlo sobre la página y no en el listado". The share button is now at the top right of the page of a personal date, and no longer in the list.

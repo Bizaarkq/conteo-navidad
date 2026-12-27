@@ -19,7 +19,7 @@ import InstallApp from "./InstallApp.astro";
 <script>
   import { classic, holiday, received } from "../lib/current-holiday.js";
   import { removeDate } from "../lib/custom-dates.js";
-  import { EDIT_DATE, REHEARSAL, SHARE_DATE } from "../lib/events.js";
+  import { EDIT_DATE, REHEARSAL } from "../lib/events.js";
   import { daysUntil, isOver, nextStart, readyHolidays } from "../lib/holidays.js";
 
   const button = document.getElementById("holiday-menu-button")!;
@@ -49,11 +49,6 @@ import InstallApp from "./InstallApp.astro";
   };
   if (received) say(received.saved ? received.date.shared ? "Guardado en tus festividades 📅" : "Esta festividad es tuya: ya la tenías guardada 📅" : "Este navegador no pudo guardar la festividad.");
 
-  const share = (item: unknown) => {
-    toggle(false);
-    button.focus();
-    window.dispatchEvent(new CustomEvent(SHARE_DATE, { detail: item }));
-  };
   const edit = (date: unknown) => {
     toggle(false);
     button.focus();
@@ -103,7 +98,6 @@ import InstallApp from "./InstallApp.astro";
         row.append(link);
         if (item.custom) {
           row.append(
-            action("🔗", `Compartir ${item.name}`, () => share(item)),
             // Only who created it can change it; who received it can take it off the list.
             item.custom.shared
               ? action("🗑️", `Quitar ${item.name}`, () => discard(item))

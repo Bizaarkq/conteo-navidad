@@ -1879,7 +1879,7 @@ body.gallery-on .holiday-menu {
   top: max(12px, env(safe-area-inset-top));
   left: 72px;
   z-index: 104;
-  max-width: calc(100vw - 96px);
+  max-width: calc(100vw - 180px);
   margin: 0;
   padding: 13px 18px;
   border-radius: 24px;
@@ -2222,6 +2222,42 @@ body.gallery-on .holiday-menu {
 }
 
 /* Sharing a personal date */
+.share-open {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 103;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--gold);
+  border-radius: 24px;
+  background: rgba(10, 5, 20, 0.86);
+  color: #fff;
+  font: bold 1.05rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.share-open[hidden] {
+  display: none;
+}
+
+.share-open:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* On phones the countdown needs the room: only the link sign, as the calendar button */
+@media (max-width: 600px) {
+  .share-open {
+    padding: 0;
+  }
+
+  .share-open-label {
+    display: none;
+  }
+}
+
 .share-date {
   position: fixed;
   top: 0;
