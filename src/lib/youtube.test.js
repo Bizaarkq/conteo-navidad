@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { HOLIDAYS } from "./holidays.js";
-import { parseMusic, parsePlaylistIds, parseSongIds, pickRandom } from "./youtube.js";
+import { parseMusic, parsePlaylistIds, parseSongIds, pickRandom, readShared } from "./youtube.js";
 
 test("parseSongIds accepts bare ids and every common YouTube link format", () => {
   const raw = [
@@ -79,4 +79,12 @@ test("the songs list only names real holidays, and keeps the shared playlist", (
     assert.ok(ids.includes(id), id);
     assert.ok(playlists.length > 0 || songs.length >= 5, `${id} has too few songs`);
   }
+});
+
+test("readShared finds the link inside what people paste", () => {
+  assert.deepEqual(readShared("Mira esto: https://youtu.be/bbbbbbbbbbb?si=xyz 🎶"), { song: "bbbbbbbbbbb" });
+  assert.deepEqual(readShared("youtube.com/watch?v=aaaaaaaaaaa&list=RDaaaa"), { song: "aaaaaaaaaaa" });
+  assert.deepEqual(readShared("https://music.youtube.com/playlist?list=PLBSE21827cfA"), { playlist: "PLBSE21827cfA" });
+  // Eleven letters are a search, not a video id.
+  for (const text of ["", "reggaetones", "la bala los hermanos flores", "https://example.com/watch?v=aaaaaaaaaaa"]) assert.equal(readShared(text), null, text);
 });

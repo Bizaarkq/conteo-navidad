@@ -2,6 +2,8 @@
 <meta charset="utf-8" />
 <script type="module">
   // Draws the app icons and the link previews of every holiday and hands them to build-icons.mjs.
+  import { BALLS } from "/src/events/pieces.js";
+  import { SCENES } from "/src/events/scenes.js";
   import { HOLIDAYS } from "/src/lib/holidays.js";
   import { createObject, paintScene } from "/src/lib/theme-stage.js";
 
@@ -85,6 +87,10 @@
       await send(`${id}-192.png`, drawIcon(theme, 192, { round: true }));
       await send(`${id}-maskable.png`, drawIcon(theme, 512, { round: false }));
       await send(`${id}-preview.jpg`, drawPreview(theme), "image/jpeg", 0.85);
+    }
+    // The new objects of the personal dates, over the background they were drawn for
+    for (const [ball, scene] of [["globos", "cumple"], ["movil", "bebe"], ["birrete", "pizarra"]]) {
+      await send(`${ball}-192.png`, drawIcon({ ...SCENES[scene], object: BALLS[ball] }, 192, { round: true }));
     }
     await send("badge.png", drawBadge());
     await fetch("/done", { method: "POST" });

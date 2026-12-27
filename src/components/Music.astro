@@ -12,6 +12,7 @@ const music = parseMusic(songsRaw);
     data-music={JSON.stringify(music)}
   >
     <div id="yt-panel" class="yt-dock" hidden>
+      <canvas id="yt-art" class="yt-art" aria-hidden="true" hidden></canvas>
       <button id="close-gift" class="icon-button yt-close" type="button" aria-label="Guardar el regalo y quitar la música">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="4" y="10" width="16" height="10" rx="1.5" />
@@ -54,7 +55,7 @@ const music = parseMusic(songsRaw);
   import { burst } from "../lib/burst.js";
   import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { createSongQueue } from "../lib/queue.js";
-  import { paintGift } from "../lib/theme-stage.js";
+  import { createObject, paintGift, paintScene } from "../lib/theme-stage.js";
   import { pickRandom } from "../lib/youtube.js";
 
   const GIFT_OPEN_MS = 450;
@@ -63,7 +64,7 @@ const music = parseMusic(songsRaw);
   if (root) {
     type Source = { songs: string[]; playlists: string[] };
     const music: Record<string, Source> = JSON.parse(root.dataset.music ?? "{}");
-    const { songs, playlists } = music[holiday.id] ?? music.default ?? { songs: [], playlists: [] };
+    const { songs, playlists } = holiday.songs ?? music[holiday.music ?? holiday.id] ?? music.default ?? { songs: [], playlists: [] };
     // A playlist is read live by YouTube, so songs added to it show up without a new deploy.
     const playlistMode = playlists.length > 0;
     const queue = createSongQueue(songs);
@@ -71,8 +72,10 @@ const music = parseMusic(songsRaw);
     const gift = document.getElementById("gift-button")!;
     let confetti = ["🎉", "🎊", "✨", "⭐"];
     // Each holiday brings its own gift; without a theme it is the plain emoji.
+    let look: any = null;
     themeReady.then((theme: any) => {
       if (!theme) return;
+      look = theme;
       confetti = theme.gift.burst;
       const drawing = paintGift(theme, isCompact() ? 1 : 2);
       drawing.className = "gift-drawing";
@@ -87,6 +90,35 @@ const music = parseMusic(songsRaw);
     let player: any = null;
     let failures = 0;
     let apiReady: Promise<void> | null = null;
+
+    // The player wears the background of the holiday and what hangs from it, painted once.
+    const ROOM_FOR_OBJECT = 480;
+    const dressPanel = () => {
+      const art = document.getElementById("yt-art") as HTMLCanvasElement;
+      if (!look || !art.hidden) return;
+      art.hidden = false;
+      const width = art.offsetWidth;
+      const height = art.offsetHeight;
+      const scene = document.createElement("canvas");
+      paintScene(scene, look, width, Math.max(height, Math.round(width * 0.5625)));
+      const sceneHeight = parseFloat(scene.style.height);
+      art.width = width;
+      art.height = height;
+      const ctx = art.getContext("2d")!;
+      ctx.imageSmoothingEnabled = !look.pixelated;
+      ctx.drawImage(scene, 0, height - sceneHeight, parseFloat(scene.style.width), sceneHeight);
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = look.background;
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1;
+      if (width < ROOM_FOR_OBJECT) return;
+      const object = document.createElement("canvas");
+      createObject(object, look, 1600, 900)(0.4);
+      const size = 104 / Math.max(object.width, object.height);
+      ctx.drawImage(object, width - object.width * size - 14, height - object.height * size - 12, object.width * size, object.height * size);
+    };
 
     const loadApi = () => {
       apiReady ??= new Promise((resolve) => {
@@ -157,7 +189,10 @@ const music = parseMusic(songsRaw);
           onError: () => {
             failures += 1;
             if (failures < songCount()) nextSong();
-            else setPlaying(false);
+            else {
+              setPlaying(false);
+              title.textContent = "YouTube no deja reproducir esta música aquí";
+            }
           },
         },
       });
@@ -188,6 +223,7 @@ const music = parseMusic(songsRaw);
         gift.hidden = true;
         gift.classList.remove("opening");
         panel.hidden = false;
+        dressPanel();
         document.body.classList.add("player-open");
         opening = false;
         // Once the gift has opened, so both do not compete.

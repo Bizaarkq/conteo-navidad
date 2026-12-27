@@ -15,3 +15,6 @@ export const REHEARSAL = "rehearsal";
 
 /** Fired when the holiday arrives, for real or in a rehearsal, and when a rehearsal ends. detail: { arrived: boolean } */
 export const HOLIDAY_ARRIVED = "holiday-arrived";
+
+/** Fired to open the form of the personal dates. detail: the date to change, or `null` for a new one. */
+export const EDIT_DATE = "edit-date";

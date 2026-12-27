@@ -2,10 +2,15 @@
 // Covers the change from one holiday to another: it closes with the colour and the object of the
 // holiday that comes, and opens when that page is painted.
 import { asset } from "../lib/asset.js";
+import { OPTIONS, iconOf } from "../events/options.js";
+import { SCENES } from "../events/scenes.js";
 import { chooseHoliday } from "../lib/holidays.js";
 
 const themes = import.meta.glob(["../themes/*.js", "!../themes/_*.js"], { eager: true, import: "default" }) as Record<string, any>;
 const colours = Object.fromEntries(Object.values(themes).map(({ id, background }) => [id, background]));
+// The personal dates are only known by the browser: the colour of each background and the icon of each object.
+const scenes = Object.fromEntries(OPTIONS.scene.map(({ id, from }) => [id, from ? colours[from] : SCENES[id].background]));
+const balls = Object.fromEntries(OPTIONS.ball.map(({ id }) => [id, iconOf(id)]));
 const next = chooseHoliday(new Date()).id;
 const icons = asset("assets/icons/");
 const tree = asset("christmas-tree.svg");
@@ -14,12 +19,25 @@ const tree = asset("christmas-tree.svg");
 <div id="curtain" class="curtain" aria-hidden="true"><img id="curtain-icon" alt="" width="132" height="132" /></div>
 <noscript><style>.curtain { display: none; }</style></noscript>
 
-<script is:inline define:vars={{ colours, next, icons, tree }}>
+<script is:inline define:vars={{ colours, scenes, balls, next, icons, tree }}>
   // Runs before the first paint, so the page never flashes in the wrong colour.
   const curtain = document.getElementById("curtain");
+  const personal = (id) => {
+    const shared = new URLSearchParams(window.location.hash.slice(1));
+    if (!id && shared.has("conteo")) return { scene: shared.get("fondo"), ball: shared.get("bola") };
+    try {
+      return JSON.parse(localStorage.getItem("my-dates")).find((date) => date.id === id);
+    } catch {}
+  };
   window.dressCurtain = (search) => {
     const params = new URLSearchParams(search);
     const asked = params.get("fiesta");
+    const mine = personal(asked);
+    if (mine && scenes[mine.scene] && balls[mine.ball]) {
+      curtain.style.backgroundColor = scenes[mine.scene];
+      document.getElementById("curtain-icon").src = `${icons}${balls[mine.ball]}-192.png`;
+      return;
+    }
     const id = asked in colours ? asked : next;
     const classic = id === "navidad" && params.has("clasica");
     curtain.style.backgroundColor = classic ? "#4d0408" : colours[id];

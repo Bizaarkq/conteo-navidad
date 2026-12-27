@@ -1,0 +1,120 @@
+import test, { beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { buildCalendar } from "./calendar.js";
+import { MAX_SONGS, newDate, clean, receive, removeDate, saveDate, savedDates, shareHash, toHoliday } from "./custom-dates.js";
+import { chooseHoliday, nextStart, readyHolidays } from "./holidays.js";
+
+const memory = new Map();
+let full = false;
+const storage = {
+  getItem: (key) => memory.get(key) ?? null,
+  setItem: (key, value) => {
+    if (full) throw new Error("full");
+    memory.set(key, value);
+  },
+};
+Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+beforeEach(() => {
+  memory.clear();
+  full = false;
+});
+
+const party = (changes) => clean({ ...newDate("cumple"), name: "el cumpleaños de Ana", date: "2027-01-20", yearly: false, ...changes });
+
+test("a type fills in every piece", () => {
+  const date = newDate("bebe");
+  assert.deepEqual([date.scene, date.ball, date.confetti, date.gift], ["bebe", "movil", "bebe", "biberon"]);
+  assert.match(date.id, /^mio-[a-z0-9]+$/);
+});
+
+test("clean refuses what cannot be a date and repairs what can", () => {
+  assert.equal(party({ name: "  " }), null);
+  for (const date of ["", "2027-02-30", "2027-13-01", "hoy", "0001-01-01"]) assert.equal(party({ date }), null, date);
+  assert.equal(party({ id: "navidad" }), null);
+  assert.equal(party({ id: "mio-\"><img" }), null);
+  assert.equal(party({ ball: "nope" }).ball, "globos");
+  assert.equal(party({ type: "constructor" }).type, "cumple");
+  assert.equal(party({ name: `a\u202e\n  b${"x".repeat(90)}` }).name.length, 40);
+  assert.equal(clean(null), null);
+});
+
+test("dates are saved, replaced and removed", () => {
+  const date = party();
+  assert.ok(saveDate(date));
+  assert.ok(saveDate({ ...date, name: "otra cosa" }));
+  assert.deepEqual(savedDates().map(({ name }) => name), ["otra cosa"]);
+  removeDate(date.id);
+  assert.deepEqual(savedDates(), []);
+});
+
+test("broken storage never breaks the page", () => {
+  memory.set("my-dates", "{oops");
+  assert.deepEqual(savedDates(), []);
+  memory.set("my-dates", '[null, 3, {"id":"mio-abcd"}]');
+  assert.deepEqual(savedDates(), []);
+  full = true;
+  assert.equal(saveDate(party()), false);
+});
+
+test("a shared date arrives equal and is saved", () => {
+  const date = party({ name: "50% de amor & Ñandú #1", yearly: true, scene: "playa", gift: "coco" });
+  const { date: received, saved } = receive(shareHash(date));
+  assert.deepEqual(received, date);
+  assert.ok(saved);
+  assert.deepEqual(savedDates(), [date]);
+});
+
+test("an old link does not undo a later change", () => {
+  const link = shareHash(party({ id: "mio-abcd" }));
+  saveDate(party({ id: "mio-abcd", name: "cambiado", version: 2 }));
+  assert.equal(receive(link).date.name, "cambiado");
+  assert.equal(savedDates()[0].name, "cambiado");
+});
+
+test("other hashes are not shared dates", () => {
+  for (const hash of ["", "#", "#main", "#conteo=1", "#fecha=2027-01-01"]) assert.equal(receive(hash), null, hash);
+});
+
+test("a shared date is shown even if it cannot be saved", () => {
+  full = true;
+  const { date, saved } = receive(shareHash(party()));
+  assert.equal(saved, false);
+  assert.ok(readyHolidays().some(({ id }) => id === date.id));
+});
+
+test("a date that happens once is over for good, a yearly one comes back", () => {
+  const once = toHoliday(party());
+  const yearly = toHoliday(party({ yearly: true, date: "1990-01-20" }));
+  assert.equal(nextStart(once, new Date(2027, 0, 25)).getFullYear(), 2027);
+  assert.equal(nextStart(yearly, new Date(2027, 0, 25)).getFullYear(), 2028);
+  assert.equal(chooseHoliday(new Date(2027, 0, 10), "", [once]).id, once.id);
+  saveDate(party({ id: "mio-once" }));
+  assert.equal(chooseHoliday(new Date(2027, 0, 10)).id, "mio-once");
+  assert.equal(chooseHoliday(new Date(2027, 0, 25)).id, "san-valentin");
+  assert.equal(chooseHoliday(new Date(2027, 0, 25), "?fiesta=mio-once").id, "mio-once");
+});
+
+test("the daily notice counts them too, with an icon that exists", () => {
+  saveDate(party({ ball: "disco" }));
+  const calendar = buildCalendar(new Date(2027, 0, 18), 3);
+  assert.deepEqual(calendar["2027-01-18"], { id: "ano-nuevo", days: 1, text: "Falta 1 día para el cumpleaños de Ana 🎂" });
+  assert.equal(calendar["2027-01-20"].text, "¡Hoy es el cumpleaños de Ana! 🎂");
+});
+
+test("a date keeps its own songs, and they travel in the link", () => {
+  const date = party({ songs: ["aaaaaaaaaaa", "f-f_fffffff", "aaaaaaaaaaa", "<script>", null] });
+  assert.deepEqual(date.songs, ["aaaaaaaaaaa", "f-f_fffffff"]);
+  assert.deepEqual(receive(shareHash(date)).date, date);
+  assert.deepEqual(toHoliday(date).songs, { songs: date.songs, playlists: [] });
+  assert.equal(toHoliday(party()).songs, null);
+  const many = party({ songs: Array.from({ length: 40 }, (_, i) => `song-${String(i).padStart(6, "0")}`) });
+  assert.equal(many.songs.length, MAX_SONGS);
+});
+
+test("a playlist takes the place of the songs", () => {
+  const date = party({ songs: ["aaaaaaaaaaa"], playlist: "PLBSE21827cfA" });
+  assert.deepEqual([date.songs, date.playlist], [[], "PLBSE21827cfA"]);
+  assert.deepEqual(receive(shareHash(date)).date, date);
+  assert.deepEqual(toHoliday(date).songs, { songs: [], playlists: ["PLBSE21827cfA"] });
+  assert.equal(party({ playlist: "x&y" }).playlist, "");
+});

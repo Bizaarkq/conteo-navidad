@@ -1068,7 +1068,6 @@ body.party-on .party-lights {
   bottom: 0;
   z-index: 100;
   display: flex;
-  gap: 0.75rem;
   width: min(100%, 560px);
   padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
   transform: translateX(-50%);
@@ -1084,8 +1083,63 @@ body.party-on .party-lights {
   display: none;
 }
 
+/* The background of the holiday, behind the video and the controls */
+.yt-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px 16px 0 0;
+}
+
+.yt-art[hidden] {
+  display: none;
+}
+
+.themed .yt-dock {
+  background: var(--theme-background);
+  border-color: var(--gold);
+}
+
+.themed .yt-title,
+.themed .yt-now {
+  font-family: var(--display-font);
+  text-shadow: 0 2px 4px #000;
+}
+
+.themed .yt-title {
+  font-size: calc(1.3rem * var(--font-scale));
+  line-height: 1.25;
+}
+
+.themed .yt-now {
+  font-size: calc(1rem * var(--font-scale));
+}
+
+.themed .yt-artist {
+  font-family: system-ui, sans-serif;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+
+.themed .yt-dock .icon-button:not(.icon-button-primary) {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* Pixel art has no round corners */
+[data-holiday='ano-nuevo'] .yt-dock,
+[data-holiday='ano-nuevo'] .yt-dock .yt-art,
+[data-holiday='ano-nuevo'] .yt-dock .icon-button,
+[data-holiday='ano-nuevo'] .yt-frame iframe {
+  border-radius: 0;
+}
+
 .yt-frame {
   flex: none;
+  /* Margins and not gaps, which old televisions ignore */
+  margin-right: 0.75rem;
   width: 200px;
   height: 200px;
 }
@@ -1133,8 +1187,11 @@ body.party-on .party-lights {
 .yt-controls {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
   margin-top: auto;
+}
+
+.yt-controls .icon-button + .icon-button {
+  margin-left: 0.4rem;
 }
 
 body.player-open #main-container {
@@ -1166,6 +1223,8 @@ body.player-open #main-container {
 .icon-button svg {
   width: 22px;
   height: 22px;
+  /* Old televisions cannot make a grid of a button */
+  margin: auto;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
@@ -1733,6 +1792,30 @@ body.gallery-on .holiday-menu {
   text-decoration: none;
 }
 
+.holiday-list li {
+  display: flex;
+  align-items: center;
+}
+
+.holiday-list li a {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.holiday-action {
+  flex: none;
+  width: 42px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.holiday-action:hover,
 .holiday-list a:hover,
 .holiday-list a[aria-current] {
   background: rgba(255, 255, 255, 0.14);
@@ -1757,6 +1840,7 @@ body.gallery-on .holiday-menu {
   cursor: pointer;
 }
 
+#add-date,
 .app-options button {
   width: 100%;
   min-height: 46px;
@@ -1779,12 +1863,362 @@ body.gallery-on .holiday-menu {
   display: none;
 }
 
+#add-date:focus-visible,
+.holiday-action:focus-visible,
 .app-options button:focus-visible,
 .holiday-menu-button:focus-visible,
 .holiday-list a:focus-visible,
 #rehearse:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 2px;
+}
+
+/* The personal dates */
+.date-notice {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 72px;
+  z-index: 104;
+  max-width: calc(100vw - 96px);
+  margin: 0;
+  padding: 13px 18px;
+  border-radius: 24px;
+  background: rgba(10, 5, 20, 0.94);
+  color: #fff;
+  font: bold 1rem system-ui, sans-serif;
+}
+
+.date-notice[hidden],
+.date-form[hidden] {
+  display: none;
+}
+
+/* Long names of a personal date never leave the screen */
+.phrase-bottom {
+  max-width: 92vw;
+  overflow-wrap: anywhere;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  [data-holiday^='mio-'] body.player-open .phrase-bottom {
+    font-size: calc(min(5.6vw, 2rem) * var(--font-scale));
+  }
+}
+
+/* No gaps in flex rows and no inset: old televisions ignore them */
+.date-form {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 200;
+  overflow-y: auto;
+  /* What is chosen with the keyboard never ends up under the preview or the save bar */
+  scroll-padding: 300px 0 96px;
+  background: #140c22;
+  color: #fff;
+  font: 1rem/1.4 system-ui, sans-serif;
+}
+
+.date-form form {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.date-form header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+}
+
+.date-form h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.date-form button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #2d2140;
+  color: #fff;
+  font: bold 1rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.date-form button[hidden] {
+  display: none;
+}
+
+.date-form .date-close {
+  padding: 0;
+}
+
+.date-form .date-save {
+  margin-left: 12px;
+  background: #ffd23f;
+  color: #1c1030;
+}
+
+.date-form .date-remove {
+  color: #ffb3bf;
+}
+
+.date-preview {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 10px;
+  background: #140c22;
+}
+
+.date-preview canvas {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 14px;
+}
+
+.date-form fieldset {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.date-form legend,
+.date-line > span {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: bold;
+}
+
+.date-types {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -4px;
+}
+
+.date-types label {
+  position: relative;
+  margin: 4px;
+}
+
+.date-types span {
+  display: block;
+  padding: 11px 16px;
+  border: 2px solid #46375f;
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+.date-line,
+.date-check {
+  display: block;
+  margin-bottom: 18px;
+}
+
+.date-line input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 2px solid #6b5a88;
+  border-radius: 12px;
+  background: #241838;
+  color: #fff;
+  color-scheme: dark;
+  font: 1.05rem system-ui, sans-serif;
+}
+
+.date-line input::placeholder {
+  color: #b3a6c8;
+}
+
+.date-check {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.date-check input {
+  width: 24px;
+  height: 24px;
+  margin: 0 12px 0 0;
+  accent-color: #ffd23f;
+}
+
+.date-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-gap: 10px;
+}
+
+.date-scenes {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.date-options label {
+  position: relative;
+  cursor: pointer;
+}
+
+.date-option {
+  display: block;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 2px solid #46375f;
+  border-radius: 14px;
+  background: #241838;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.date-option canvas {
+  display: block;
+  width: 100%;
+  max-width: 100px;
+  height: auto;
+  margin: 0 auto 4px;
+}
+
+.date-scenes canvas {
+  max-width: none;
+  border-radius: 8px;
+}
+
+/* The real control is there for the keyboard and for screen readers */
+.date-types input,
+.date-options input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.date-types input:checked + span,
+.date-options input:checked + span {
+  border-color: #ffd23f;
+}
+
+.date-types input:checked + span,
+.date-options input:checked + span {
+  background: #4a3568;
+}
+
+.date-songs {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.date-songs li {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #241838;
+}
+
+.date-songs img {
+  flex: none;
+  width: 80px;
+  height: 45px;
+  margin-right: 12px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.date-songs span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.date-form .date-songs button {
+  flex: none;
+  margin-left: 8px;
+  padding: 0;
+}
+
+.date-search {
+  display: flex;
+}
+
+.date-search .date-line {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.date-search button {
+  flex: none;
+  margin-left: 8px;
+}
+
+.date-hint {
+  margin: 8px 0 0;
+  color: #cfc4e2;
+  font-size: 0.95rem;
+}
+
+.date-form input[type='text']:focus-visible,
+.date-form input[type='date']:focus-visible,
+.date-check input:focus-visible,
+.date-types input:focus-visible + span,
+.date-options input:focus-visible + span,
+.date-form button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.date-form footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+  background: #140c22;
+}
+
+#date-error {
+  flex: 1;
+  margin: 0 12px 0 0;
+  color: #ffb3bf;
+}
+
+@media (min-width: 900px) {
+  .date-form {
+    scroll-padding-top: 20px;
+  }
+
+  .date-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 28px;
+    align-items: start;
+  }
+
+  .date-preview canvas {
+    max-width: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 import { getCountdown } from "./countdown.js";
+import { customHolidays } from "./custom-dates.js";
 
 // The holidays of the year. `ready`: its art is finished (src/themes/<id>.js), so it can be shown.
 
@@ -34,15 +35,17 @@ export const HOLIDAYS = [
   { id: "navidad", name: "Navidad", emoji: "🎄", start: on(12, 25), days: 1, ready: true, gifs: true, cheer: () => ["¡Feliz", "Navidad!"] },
 ];
 
-/** Holidays that can be shown. `npm run dev` also shows the unfinished ones, to review their art. */
-export const readyHolidays = () => HOLIDAYS.filter(({ ready }) => ready || import.meta.env?.DEV);
+/**
+ * Holidays that can be shown, with the dates this person added. `npm run dev` also shows the
+ * unfinished ones, to review their art. */
+export const readyHolidays = () => [...HOLIDAYS.filter(({ ready }) => ready || import.meta.env?.DEV), ...customHolidays()];
 
 const endOf = ({ days }, start) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + days);
 
 /** Whether the occurrence that began on `start` has ended. */
 export const isOver = (holiday, start, now) => now >= endOf(holiday, start);
 
-/** First day of the holiday's current or next occurrence. */
+/** First day of the holiday's current or next occurrence; of the only one, if it does not come back. */
 export const nextStart = (holiday, now) => {
   const start = holiday.start(now.getFullYear());
   return isOver(holiday, start, now) ? holiday.start(now.getFullYear() + 1) : start;
@@ -56,7 +59,10 @@ export const requestedHoliday = (search = "", list = readyHolidays()) => {
 
 /** The holiday to show: the one asked for, or the closest one. */
 export const chooseHoliday = (now, search = "", list = readyHolidays()) =>
-  requestedHoliday(search, list) ?? [...list].sort((a, b) => nextStart(a, now) - nextStart(b, now))[0];
+  requestedHoliday(search, list) ??
+  list
+    .filter((holiday) => !isOver(holiday, nextStart(holiday, now), now))
+    .sort((a, b) => nextStart(a, now) - nextStart(b, now))[0];
 
 /** Whole days left, as the countdown shows them; 0 on the last day and while the holiday lasts. */
 export const daysUntil = (holiday, now) => getCountdown(now, nextStart(holiday, now)).days;
