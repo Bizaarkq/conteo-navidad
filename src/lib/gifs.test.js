@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMaxGifs, gifSizeRange, lifetimeRange, pickGif, placeGif, spawnDelayRange } from "./gifs.js";
+import { computeMaxGifs, gifSizeRange, lifetimeRange, pickGif, pickPool, placeGif, spawnDelayRange } from "./gifs.js";
 
 test("computeMaxGifs scales with the viewport and stays within bounds", () => {
   assert.equal(computeMaxGifs(375, 667, 10), 4); // small phone
@@ -132,4 +132,18 @@ test("placeGif keeps five gifs apart on a phone", () => {
 test("placeGif gives up instead of overlapping when there is no room", () => {
   const everything = { left: 0, right: 390, top: 0, bottom: 844 };
   assert.equal(placeGif({ size: 96, width: 390, height: 844, blocked: [everything] }), null);
+});
+
+test("pickPool draws different gifs, and all of them when there are not enough", () => {
+  const items = ["a", "b", "c", "d"].map((src) => ({ src, weight: 1 }));
+  const pool = pickPool(items, 3);
+  assert.equal(pool.length, 3);
+  assert.equal(new Set(pool.map((item) => item.src)).size, 3);
+  assert.equal(pickPool(items, 9).length, 4);
+});
+
+test("pickPool favours the heavier gifs", () => {
+  const items = [{ src: "rare", weight: 1 }, { src: "common", weight: 9 }];
+  assert.equal(pickPool(items, 1, () => 0.5)[0].src, "common");
+  assert.equal(pickPool(items, 1, () => 0.05)[0].src, "rare");
 });

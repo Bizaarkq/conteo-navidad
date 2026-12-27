@@ -30,6 +30,15 @@ export const pickGif = (items, onScreen, random = Math.random) => {
   return pool[pool.length - 1];
 };
 
+/** Draws up to `count` different gifs with `pickGif`, to prepare them before they are needed. */
+export const pickPool = (items, count, random = Math.random) => {
+  const pool = [];
+  while (pool.length < Math.min(count, items.length)) {
+    pool.push(pickGif(items.filter((item) => !pool.includes(item)), new Set(), random));
+  }
+  return pool;
+};
+
 const BASE_SPAWN_DELAY = [700, 1800];
 const MIN_SPAWN_DELAY = [150, 300];
 const SPEED_UP_PER_HIT = 0.4;

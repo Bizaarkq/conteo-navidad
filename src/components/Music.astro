@@ -49,6 +49,7 @@ const playlists = parsePlaylistIds(songsRaw);
 )}
 
 <script>
+  import { isCompact } from "../lib/device-mode.js";
   import { burst } from "../lib/burst.js";
   import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { createSongQueue } from "../lib/queue.js";
@@ -148,6 +149,14 @@ const playlists = parsePlaylistIds(songsRaw);
       });
     };
 
+    // YouTube is heavy: slow devices first finish showing the ball and the panel.
+    const COMPACT_PLAYER_DELAY_MS = 1200;
+    let playerTimer: number | undefined;
+    const startPlayer = () => {
+      if (player) player.playVideo?.();
+      else createPlayer();
+    };
+
     const giftCentre = () => {
       const rect = gift.getBoundingClientRect();
       return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
@@ -160,21 +169,22 @@ const playlists = parsePlaylistIds(songsRaw);
       gift.classList.add("opening");
       setTimeout(() => {
         const { x, y } = giftCentre();
-        burst(x, y, { emojis: ["🎉", "🎊", "✨", "⭐"], count: 14, spread: 70 });
+        burst(x, y, { emojis: ["🎉", "🎊", "✨", "⭐"], count: isCompact() ? 6 : 14, spread: 70 });
         window.dispatchEvent(new CustomEvent(GIFT_OPENED, { detail: { x, y } }));
         gift.hidden = true;
         gift.classList.remove("opening");
         panel.hidden = false;
         document.body.classList.add("player-open");
         opening = false;
-        // YouTube is heavy: load it once the gift has opened, so both do not compete.
-        if (player) player.playVideo?.();
-        else createPlayer();
+        // Once the gift has opened, so both do not compete.
+        if (isCompact() && !player) playerTimer = window.setTimeout(startPlayer, COMPACT_PLAYER_DELAY_MS);
+        else startPlayer();
       }, GIFT_OPEN_MS);
     });
 
     // Closing the gift puts everything back inside: the music stops and only the countdown stays.
     document.getElementById("close-gift")!.addEventListener("click", () => {
+      clearTimeout(playerTimer);
       player?.pauseVideo?.();
       setPlaying(false);
       panel.hidden = true;

@@ -1,7 +1,7 @@
 <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
 <script>
-  import { isCompact, onCompact } from "../lib/device-mode.js";
+  import { isCompact, isSceneCovered, onCompact } from "../lib/device-mode.js";
   import { ELF_FRAMES, ELF_PALETTE } from "../lib/elf-sprite.js";
   import { shouldCallHelpers } from "../lib/helpers.js";
   import { addSnow, createPile, settle, shovel, total } from "../lib/snowpile.js";
@@ -29,7 +29,9 @@
   const ELF_SHOVEL_RADIUS = 4;
   const ELF_STEP_SECONDS = 0.14;
 
-  // Compact mode: fewer flakes, one canvas pixel per CSS pixel and half the frames.
+  // Compact mode: fewer flakes, half the frames and a quarter of the pixels, because the whole
+  // canvas is sent to the GPU every time it changes.
+  const COMPACT_SCALE = 0.5;
   const MAX_FLAKES = 220;
   const MAX_COMPACT_FLAKES = 60;
   // A little under 1/30 s, so a 60 Hz screen draws exactly every other frame.
@@ -124,7 +126,7 @@
   };
 
   const resize = () => {
-    const dpr = isCompact() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = isCompact() ? COMPACT_SCALE : Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = width * dpr;
@@ -156,9 +158,11 @@
     ctx.closePath();
     ctx.fillStyle = gradient;
     // A plain outline instead of a blurred shadow, which is slow to paint on every frame.
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
-    ctx.lineWidth = 5;
-    ctx.stroke();
+    if (!isCompact()) {
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
     ctx.fill();
   };
 
@@ -240,7 +244,7 @@
   };
 
   const step = (time: number) => {
-    if (isCompact() && time - last < COMPACT_FRAME_MS) {
+    if (isSceneCovered() || (isCompact() && time - last < COMPACT_FRAME_MS)) {
       frame = requestAnimationFrame(step);
       return;
     }
@@ -305,14 +309,15 @@
     const ground = groundAt(column);
     const surface = ground - pile.heights[column];
     const overSnow = pile.heights[column] > 2 && y >= surface - 12 && y <= ground + 4;
-    document.documentElement.classList.toggle("shovel", overSnow);
+    // Changing the cursor restyles the whole page, and TVs show their own pointer anyway.
+    if (!isCompact()) document.documentElement.classList.toggle("shovel", overSnow);
 
     if (overSnow) {
       const level = Math.max(0, ground - y - SHOVEL_DEPTH);
       const removed = shovel(pile, column, SHOVEL_RADIUS, level);
       if (removed > 0) lastShovelAt = Date.now();
       const direction = Math.sign(x - lastPointerX) || 1;
-      const count = Math.min(14, Math.ceil(removed / 25));
+      const count = Math.min(isCompact() ? 5 : 14, Math.ceil(removed / 25));
       for (let i = 0; i < count; i++) {
         spray.push({
           x: x + (Math.random() - 0.5) * 20,

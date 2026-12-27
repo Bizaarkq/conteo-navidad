@@ -1217,6 +1217,57 @@ body.player-open #main-container {
   animation: none;
 }
 
+.compact .dancing-gif.hit,
+.compact .gallery-target.hit .gallery-target-body {
+  animation-name: gif-hit-compact;
+}
+
+@keyframes gif-hit-compact {
+  0% { opacity: 1; transform: scale(1); }
+  12% { transform: scale(1.15, 0.8); }
+  30% { opacity: 1; transform: translateY(-14px) rotate(-12deg) scale(1); }
+  100% { opacity: 0; transform: translateY(70vh) rotate(160deg) scale(0.7); }
+}
+
+.compact .gallery-target-body,
+.compact .burst-snow {
+  box-shadow: none;
+}
+
+.compact .santa-reindeer {
+  animation: none;
+}
+
+/* A still glow behind the ball instead of a filter around it */
+.compact .ornament-swing {
+  background: radial-gradient(circle at 50% 60%, rgba(255, 200, 60, 0.45) 30%, transparent 68%);
+}
+
+/* Gif strips: a window over a tall picture with one frame below the other */
+.gif-strip-view {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.gif-strip-view .gif-strip {
+  height: auto;
+  border-radius: 0;
+  will-change: transform;
+}
+
+@keyframes strip-dance {
+  to { transform: translateY(-100%); }
+}
+
+/* One scene at a time: the shooting gallery covers the snow, the lights and the ball */
+.compact body.gallery-on #snow-canvas,
+.compact body.gallery-on .party-lights,
+.compact body.gallery-on .santa-sky,
+.compact body.gallery-on .ornament-stage {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-number,
   .dancing-gif,
