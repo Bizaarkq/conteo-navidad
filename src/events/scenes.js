@@ -901,6 +901,391 @@ const paintCaps = (ctx, frame) => {
   });
 };
 
+// ---- A night out: the dance floor seen from the crowd
+const NEON = ["#ff3d9a", "#38e1ff", "#b45cff", "#ffd23f", "#4dffb0"];
+const note = (ctx, x, y, size, color, pair) => at(ctx, x, y, size, () => {
+  for (const dx of pair ? [-9, 11] : [0]) {
+    disc(ctx, dx - 5, 12, 7, color, 5, -0.4);
+    line(ctx, color, 3, () => {
+      ctx.moveTo(dx + 1, 11);
+      ctx.lineTo(dx + 1, -14);
+    });
+  }
+  if (pair) line(ctx, color, 6, () => {
+    ctx.moveTo(-8, -14);
+    ctx.lineTo(12, -14);
+  });
+  else curve(ctx, color, 4, [1, -14], [12, -10], [9, 0]);
+});
+const speaker = (ctx, w, h) => {
+  box(ctx, -w / 2, -h, w, h, "#15102a", 8);
+  box(ctx, -w / 2 + 5, -h + 5, w - 10, h - 10, "#251c44", 6);
+  for (const [y, r] of [[-h * 0.3, w * 0.36], [-h * 0.74, w * 0.24]]) {
+    disc(ctx, 0, y, r + 5, "#38e1ff");
+    disc(ctx, 0, y, r, "#100b20");
+    disc(ctx, 0, y, r * 0.72, "#33285c");
+    disc(ctx, 0, y, r * 0.3, "#0d081c");
+    disc(ctx, -r * 0.1, y - r * 0.1, r * 0.12, "rgba(255,255,255,0.5)");
+  }
+};
+const paintClub = (ctx, W, H) => {
+  const u = unitOf(W, H);
+  const wide = wideOf(W, H);
+  const random = seeded(29);
+  const floor = H * 0.72;
+  box(ctx, 0, 0, W, H, fade(ctx, 0, floor, [[0, "#120a2e"], [0.6, "#2b1160"], [1, "#5a1a80"]]));
+  // The wall of lights follows the beat; it stays low in the middle, where the countdown is
+  const cell = 22 * u;
+  const columns = Math.ceil(W / cell);
+  for (let i = 0; i < columns; i++) {
+    const side = Math.abs(i / columns - 0.5) * 2;
+    const bars = Math.round(2 + side * 8 * (0.55 + random() * 0.6));
+    for (let j = 0; j < bars; j++) {
+      ctx.globalAlpha = 0.2 + 0.5 * side;
+      box(ctx, i * cell + 3 * u, floor - (j + 1) * cell * 0.7, cell - 6 * u, cell * 0.7 - 5 * u, NEON[j > 6 ? 0 : j > 3 ? 2 : 1], 2 * u);
+    }
+  }
+  ctx.globalAlpha = 1;
+  // Beams from the lamps of the ceiling, towards the sides
+  const lamps = [[0.06, 0.2, 0], [0.18, -0.02, 1], [0.31, 0.14, 2], [0.69, 0.86, 3], [0.82, 1.02, 0], [0.94, 0.8, 1]];
+  for (const [x, to, color] of lamps) {
+    const beam = ctx.createLinearGradient(0, 0, 0, floor);
+    beam.addColorStop(0, `${NEON[color]}aa`);
+    beam.addColorStop(1, `${NEON[color]}00`);
+    poly(ctx, [[x * W - 7 * u, 26 * u], [x * W + 7 * u, 26 * u], [to * W + 85 * u, floor], [to * W - 85 * u, floor]], beam);
+  }
+  line(ctx, "#4a4270", 5 * u, () => {
+    for (const y of [10, 26]) {
+      ctx.moveTo(0, y * u);
+      ctx.lineTo(W, y * u);
+    }
+  });
+  line(ctx, "#4a4270", 2.5 * u, () => {
+    for (let x = 0, up = true; x < W + 20 * u; x += 18 * u, up = !up) ctx.lineTo(x, (up ? 10 : 26) * u);
+  });
+  for (const [x, , color] of lamps) at(ctx, x * W, 28 * u, u, () => {
+    box(ctx, -13, -8, 26, 24, "#0d081c", 5);
+    disc(ctx, 0, 17, 13, NEON[color], 7);
+    disc(ctx, 0, 17, 7, "#ffffff", 4);
+  });
+  // The floor of coloured tiles, in perspective
+  box(ctx, 0, floor, W, H - floor, "#1a0d3a");
+  const rows = 5;
+  for (let row = 0; row < rows; row++) {
+    const y0 = floor + (H - floor) * (row / rows) ** 1.5;
+    const y1 = floor + (H - floor) * ((row + 1) / rows) ** 1.5;
+    const spread = (y) => 0.55 + ((y - floor) / (H - floor)) * 0.75;
+    const tile = 96 * u;
+    const half = Math.ceil(W / tile / 0.9);
+    for (let i = -half; i < half; i++) {
+      const at0 = W / 2 + i * tile * spread(y0);
+      const at1 = W / 2 + i * tile * spread(y1);
+      ctx.globalAlpha = (i + row) % 2 ? 0.75 : 0.32;
+      poly(ctx, [[at0 + 2, y0 + 2], [at0 + tile * spread(y0) - 2, y0 + 2], [at1 + tile * spread(y1) - 2, y1 - 2], [at1 + 2, y1 - 2]], NEON[(((i * 2 + row * 3) % 5) + 5) % 5]);
+    }
+  }
+  ctx.globalAlpha = 1;
+  const s = u * (wide ? 1 : 0.62);
+  // Neon signs
+  at(ctx, W * (wide ? 0.13 : 0.15), H * (wide ? 0.4 : 0.36), s * 1.1, () => {
+    glow(ctx, 0, 0, 100, "255,61,154", 0.45);
+    for (const [color, width] of [["#ff3d9a", 7], ["#ffe3f1", 2.5]]) line(ctx, color, width, () => {
+      ctx.moveTo(-42, -44);
+      ctx.lineTo(42, -44);
+      ctx.lineTo(0, 6);
+      ctx.closePath();
+      ctx.moveTo(0, 6);
+      ctx.lineTo(0, 48);
+      ctx.moveTo(-24, 50);
+      ctx.lineTo(24, 50);
+    });
+    line(ctx, "#4dffb0", 4, () => {
+      ctx.moveTo(-6, -14);
+      ctx.lineTo(30, -64);
+    });
+    disc(ctx, 12, -36, 8, "#4dffb0");
+  });
+  at(ctx, W * (wide ? 0.87 : 0.86), H * (wide ? 0.38 : 0.36), s * 2.2, () => {
+    glow(ctx, 0, 0, 48, "56,225,255", 0.45);
+    note(ctx, 0, 0, 1.5, "#38e1ff", true);
+    note(ctx, 0, 0, 1.42, "#dffaff", true);
+  });
+  // Speakers and the DJ
+  at(ctx, W * (wide ? 0.07 : 0.1), floor + 34 * u, s, () => speaker(ctx, 122, 210));
+  at(ctx, W * (wide ? 0.95 : 0.93), floor + 34 * u, s, () => speaker(ctx, 104, 180));
+  at(ctx, W * (wide ? 0.81 : 0.72), floor + 34 * u, s, () => {
+    // Who plays the music, with headphones and an arm up
+    box(ctx, -30, -168, 60, 80, "#0f0a22", 20);
+    disc(ctx, 0, -190, 23, "#0f0a22", 26);
+    line(ctx, "#ff3d9a", 6, () => ctx.arc(0, -192, 27, Math.PI, 0));
+    for (const side of [-1, 1]) disc(ctx, side * 26, -188, 8, "#ff3d9a", 12);
+    curve(ctx, "#0f0a22", 17, [24, -152], [66, -170], [58, -234]);
+    curve(ctx, "#0f0a22", 17, [-24, -150], [-56, -130], [-46, -100]);
+    box(ctx, -100, -96, 200, 96, "#1b1338", 10);
+    box(ctx, -100, -96, 200, 14, "#38e1ff", 6);
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) box(ctx, -88 + i * 20, -70 + j * 20, 14, 13, NEON[(i + j * 2) % 5], 3);
+    for (const x of [-56, 56]) {
+      disc(ctx, x, -98, 34, "#0d081c", 9);
+      disc(ctx, x, -99, 12, "#ffd23f", 3.5);
+    }
+  });
+  // The crowd, against the light
+  const crowd = (count, base, size, color) => {
+    for (let i = 0; i <= count; i++) {
+      const x = ((i + (random() - 0.5) * 0.5) / count) * W;
+      const middle = Math.abs(x / W - 0.5) < (wide ? 0.14 : 0.24);
+      const arms = Math.floor(random() * 3);
+      const tall = random() * 16;
+      if (middle) continue;
+      at(ctx, x, base - tall * u, size, () => {
+        box(ctx, -31, -46, 62, 200, color, 25);
+        disc(ctx, 0, -72, 20, color, 24);
+        if (i % 3 === 0) disc(ctx, 0, -84, 24, color, 19);
+        if (arms > 0) curve(ctx, color, 15, [24, -32], [50, -64], [37, -124]);
+        if (arms > 1) curve(ctx, color, 15, [-24, -32], [-52, -62], [-41, -118]);
+      });
+    }
+  };
+  crowd(wide ? 15 : 8, H * 0.93, s * 0.86, "#2a1257");
+  crowd(wide ? 11 : 6, H * 1.02, s * 1.1, "#0e0724");
+};
+const paintNotes = (ctx, frame) => {
+  const beat = (frame / 6) * TAU;
+  [[30, 0, 1], [82, 1, 1.25], [138, 2, 1.05], [188, 3, 1.35]].forEach(([x, color, size], i) => note(ctx, x, 52 + Math.sin(beat + i * 1.4) * 14, size, NEON[color], i % 2 === 1));
+};
+
+// ---- A barbecue at home, when the sun goes down
+const paintGrill = (ctx) => {
+  for (const x of [-52, 52]) line(ctx, "#2b2530", 8, () => {
+    ctx.moveTo(x * 0.7, -72);
+    ctx.lineTo(x, 0);
+  });
+  box(ctx, -58, -26, 116, 6, "#4b414e", 3);
+  // Smoke
+  for (const [x, y, r, alpha] of [[-26, -190, 20, 0.2], [-8, -222, 28, 0.15], [-34, -262, 36, 0.1], [36, -186, 16, 0.18], [48, -216, 24, 0.12]]) disc(ctx, x, y, r, `rgba(255,255,255,${alpha})`);
+  glow(ctx, 0, -130, 130, "255,130,40", 0.55);
+  ctx.beginPath();
+  ctx.moveTo(-92, -128);
+  ctx.quadraticCurveTo(-84, -64, 0, -62);
+  ctx.quadraticCurveTo(84, -64, 92, -128);
+  ctx.closePath();
+  ctx.fillStyle = "#c43a2c";
+  ctx.fill();
+  curve(ctx, "rgba(255,255,255,0.3)", 6, [-78, -112], [-70, -80], [-34, -72]);
+  for (let i = 0; i < 9; i++) disc(ctx, -72 + i * 18, -130, 12, i % 2 ? "#ff8a2b" : "#ffc04d", 9);
+  line(ctx, "#2b2530", 5, () => {
+    ctx.moveTo(-98, -136);
+    ctx.lineTo(98, -136);
+  });
+  // Meat, sausages and spring onions
+  disc(ctx, -56, -145, 32, "#7a3422", 12);
+  disc(ctx, -58, -148, 26, "#a24c31", 8);
+  for (const x of [-72, -58, -44]) line(ctx, "#5b2417", 3, () => {
+    ctx.moveTo(x, -153);
+    ctx.lineTo(x + 7, -143);
+  });
+  for (const y of [-144, -155]) curve(ctx, "#b8472e", 12, [2, y], [22, y + 6], [44, y]);
+  for (const x of [62, 72, 82]) {
+    curve(ctx, "#5aa84e", 4, [x, -146], [x + 6, -160], [x + 2, -174]);
+    disc(ctx, x, -144, 6, "#fdf8ea");
+  }
+};
+const paintCooler = (ctx) => {
+  for (const [x, color, cap] of [[-44, "#3f8f4f", "#ffd23f"], [-14, "#a5632b", "#e0453a"], [16, "#e0453a", "#ffffff"], [44, "#3f8f4f", "#ffd23f"]]) {
+    box(ctx, x - 11, -118, 22, 52, color, 7);
+    box(ctx, x - 5, -142, 10, 30, color, 4);
+    box(ctx, x - 7, -146, 14, 8, cap, 2);
+    box(ctx, x - 7, -110, 4, 26, "rgba(255,255,255,0.35)", 2);
+  }
+  for (let i = 0; i < 9; i++) box(ctx, -68 + i * 15, -92 + (i % 2) * 6, 16, 16, i % 2 ? "#dff5ff" : "#b9e6fb", 4);
+  box(ctx, -78, -80, 156, 80, "#2f7fc4", 10);
+  box(ctx, -78, -80, 156, 18, "#ffffff", 8);
+  box(ctx, -66, -52, 132, 8, "#58a4e2", 4);
+  for (const side of [-1, 1]) line(ctx, "#ffffff", 7, () => ctx.arc(side * 78, -42, 12, -Math.PI / 2, Math.PI / 2, side < 0));
+};
+const paintYard = (ctx, W, H) => {
+  const u = unitOf(W, H);
+  const wide = wideOf(W, H);
+  const random = seeded(47);
+  const ground = H * 0.77;
+  box(ctx, 0, 0, W, H, fade(ctx, 0, ground, [[0, "#23306e"], [0.45, "#7b4a8e"], [0.75, "#ee7d5e"], [1, "#ffc46b"]]));
+  for (let i = 0; i < 50; i++) disc(ctx, random() * W, random() * H * 0.3, (0.8 + random() * 1.4) * u, "rgba(255,255,255,0.75)");
+  // The volcano and the hills
+  poly(ctx, [[W * -0.05, ground], [W * 0.17, H * 0.47], [W * 0.21, H * 0.455], [W * 0.26, H * 0.47], [W * 0.56, ground]], "#6a4182");
+  poly(ctx, [[W * 0.42, ground], [W * 0.75, H * 0.56], [W * 1.05, ground]], "#7c4a80");
+  for (let x = -20 * u; x < W + 40 * u; x += 38 * u) disc(ctx, x, ground - 88 * u + random() * 16 * u, 36 * u, "#33504a", 32 * u);
+  // Wooden fence
+  const plank = 34 * u;
+  for (let i = 0; i * plank < W; i++) {
+    const x = i * plank;
+    const tone = ["#a8683f", "#b77448", "#9c5f39"][Math.floor(random() * 3)];
+    poly(ctx, [[x + 1.5 * u, ground + 6 * u], [x + 1.5 * u, ground - 88 * u], [x + plank / 2, ground - 102 * u], [x + plank - 1.5 * u, ground - 88 * u], [x + plank - 1.5 * u, ground + 6 * u]], tone);
+    disc(ctx, x + plank * (0.3 + random() * 0.4), ground - (20 + random() * 50) * u, 2.6 * u, "rgba(70,30,20,0.4)", 4 * u);
+  }
+  for (const y of [70, 24]) box(ctx, 0, ground - y * u, W, 9 * u, "#83492b");
+  box(ctx, 0, ground, W, H - ground, fade(ctx, ground, H, [[0, "#5d9a4c"], [1, "#2f6440"]]));
+  for (let i = 0; i < 160; i++) {
+    const x = random() * W;
+    const y = ground + 6 * u + random() * (H - ground);
+    curve(ctx, i % 2 ? "#79b85c" : "#3f7d45", 2.4 * u, [x, y], [x + 2 * u, y - 7 * u], [x + 6 * u, y - 12 * u]);
+  }
+  // Strings of bulbs from the corners, out of the way of what hangs in the middle
+  for (const [x0, y0, x1, y1, sag] of [[0, 0.1, 0.38, 0.01, 0.1], [0, 0.26, 0.3, 0.03, 0.12], [1, 0.1, 0.62, 0.01, 0.1], [1, 0.26, 0.7, 0.03, 0.12]]) {
+    const middle = [(x0 + x1) / 2, (y0 + y1) / 2 + sag];
+    curve(ctx, "#2a2140", 2.5 * u, [x0 * W, y0 * H], [middle[0] * W, middle[1] * H], [x1 * W, y1 * H]);
+    const bulbs = wide ? 8 : 5;
+    for (let i = 1; i < bulbs; i++) {
+      const t = i / bulbs;
+      const mix = (a, b, c) => (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t ** 2 * c;
+      const x = mix(x0, middle[0], x1) * W;
+      const y = mix(y0, middle[1], y1) * H + 9 * u;
+      glow(ctx, x, y, 30 * u, "255,214,120", 0.6);
+      box(ctx, x - 3 * u, y - 10 * u, 6 * u, 7 * u, "#2a2140");
+      disc(ctx, x, y, 6 * u, "#fff0b8", 7.5 * u);
+    }
+  }
+  const s = u * (wide ? 1 : 0.62);
+  at(ctx, W * (wide ? 0.17 : 0.2), H * 0.93, s * 1.3, () => paintGrill(ctx));
+  // The table: tortillas, salsa, guacamole and lemons
+  at(ctx, W * (wide ? 0.83 : 0.77), H * 0.94, s * 1.15, () => {
+    for (const x of [-100, 100]) line(ctx, "#6e3c22", 11, () => {
+      ctx.moveTo(x * 0.8, -96);
+      ctx.lineTo(x, 0);
+    });
+    box(ctx, -134, -108, 268, 16, "#c98350", 6);
+    for (let i = 0; i < 9; i++) poly(ctx, [[-126 + i * 28, -108], [-98 + i * 28, -108], [-112 + i * 28, -84]], i % 2 ? "#ffffff" : "#e0453a");
+    disc(ctx, -84, -112, 38, "#8a4b2a", 9);
+    for (let i = 0; i < 5; i++) disc(ctx, -84, -118 - i * 5, 31, i % 2 ? "#ffe9b8" : "#f4d390", 7);
+    for (const [x, bowl, inside] of [[-14, "#7a4a30", "#d93a2b"], [40, "#7a4a30", "#7fb845"]]) {
+      ctx.beginPath();
+      ctx.arc(x, -128, 23, 0, Math.PI);
+      ctx.fillStyle = bowl;
+      ctx.fill();
+      disc(ctx, x, -128, 23, inside, 7);
+      for (let i = 0; i < 5; i++) disc(ctx, x - 13 + i * 6.5, -129 + (i % 2) * 4, 2, "#fff6e0");
+    }
+    for (const x of [84, 106]) {
+      disc(ctx, x, -118, 12, "#7cc04b", 11);
+      disc(ctx, x + 1, -118, 8, "#d9f0a0", 7.5);
+    }
+  });
+  if (wide) at(ctx, W * 0.665, H * 0.96, s * 0.86, () => paintCooler(ctx));
+};
+const paintParrots = (ctx, frame) => {
+  const beat = Math.sin((frame / 6) * TAU);
+  for (const [x, y, size, delay] of [[150, 40, 1, 1], [70, 62, 0.82, -1]]) at(ctx, x, y, size, () => {
+    const wing = beat * delay * 26;
+    poly(ctx, [[-20, 0], [-62, 7], [-58, -3], [-18, -9]], "#2f9e4f");
+    disc(ctx, 0, -2, 25, "#4cc25a", 12);
+    disc(ctx, 24, -8, 12, "#6bd66a", 11);
+    poly(ctx, [[33, -13], [45, -5], [33, 0]], "#f6dfb0");
+    disc(ctx, 27, -11, 2.6, "#20203a");
+    poly(ctx, [[10, -6], [-16, -6], [-14, -8 - wing], [-4, -10 - wing * 1.2]], "#1f7f45");
+    line(ctx, "#ffd23f", 3, () => {
+      ctx.moveTo(-13, -7 - wing);
+      ctx.lineTo(-4, -9 - wing * 1.15);
+    });
+  });
+};
+
+// ---- Out for drinks: a bar with its shelves lit
+export const paintMug = (ctx) => {
+  line(ctx, "#e9f4fb", 9, () => ctx.arc(30, -34, 18, -1.4, 1.4));
+  box(ctx, -30, -72, 60, 72, "#e9f4fb", 8);
+  box(ctx, -24, -62, 48, 56, "#f5a623", 5);
+  for (const x of [-14, 2, 16]) box(ctx, x - 3, -54, 6, 42, "rgba(255,255,255,0.35)", 3);
+  for (const [x, y, r] of [[-22, -72, 13], [-4, -78, 16], [16, -73, 14], [28, -68, 9]]) disc(ctx, x, y, r, "#fffdf4");
+  box(ctx, -30, -72, 60, 12, "#fffdf4", 6);
+  box(ctx, -22, -64, 9, 22, "#fffdf4", 5);
+};
+const paintBar = (ctx, W, H) => {
+  const u = unitOf(W, H);
+  const wide = wideOf(W, H);
+  const random = seeded(71);
+  const counter = H * 0.81;
+  box(ctx, 0, 0, W, H, fade(ctx, 0, counter, [[0, "#2a1420"], [1, "#5e2a2c"]]));
+  // Bricks
+  const brick = 46 * u;
+  for (let row = 0; row * brick * 0.5 < counter; row++) {
+    for (let x = row % 2 ? -brick / 2 : 0; x < W; x += brick) box(ctx, x + 1.5 * u, row * brick * 0.5 + 1.5 * u, brick - 3 * u, brick * 0.5 - 3 * u, `rgba(${random() > 0.5 ? "214,110,84" : "120,50,54"},${0.1 + random() * 0.16})`, 2 * u);
+  }
+  // Shelves at both sides, with light behind the bottles
+  const glass = ["#3f8f4f", "#b8692c", "#d9443a", "#58a4e2", "#e8b23a", "#9a5fc4", "#dfe9ef"];
+  const shelf = W * (wide ? 0.3 : 0.27);
+  for (const x0 of [0, W - shelf]) {
+    for (const level of [0.36, 0.53, 0.7]) {
+      const y = level * H;
+      glow(ctx, x0 + shelf / 2, y - 34 * u, shelf * 0.62, "255,180,90", 0.42);
+      for (let x = x0 + 16 * u; x < x0 + shelf - 18 * u; x += 27 * u) {
+        const color = glass[Math.floor(random() * glass.length)];
+        const tall = (44 + random() * 22) * u;
+        const w = 19 * u;
+        box(ctx, x, y - tall, w, tall, color, 5 * u);
+        box(ctx, x + w * 0.3, y - tall - 17 * u, w * 0.4, 22 * u, color, 2 * u);
+        box(ctx, x + w * 0.22, y - tall - 20 * u, w * 0.56, 7 * u, "#f6e2b8", 2 * u);
+        box(ctx, x + 2 * u, y - tall * 0.62, w - 4 * u, tall * 0.34, "rgba(255,246,224,0.85)", 1.5 * u);
+        box(ctx, x + 3 * u, y - tall + 5 * u, 3 * u, tall * 0.3, "rgba(255,255,255,0.5)", 1.5 * u);
+      }
+      box(ctx, x0, y, shelf, 11 * u, "#8a4a2a", 2 * u);
+      box(ctx, x0, y, shelf, 3 * u, "#d08a52");
+    }
+  }
+  // Lamps
+  for (const x of wide ? [0.09, 0.23, 0.77, 0.91] : [0.13, 0.87]) {
+    const y = H * 0.13;
+    line(ctx, "#14090f", 3 * u, () => {
+      ctx.moveTo(x * W, 0);
+      ctx.lineTo(x * W, y);
+    });
+    poly(ctx, [[x * W - 24 * u, y + 24 * u], [x * W + 24 * u, y + 24 * u], [x * W + 105 * u, y + 250 * u], [x * W - 105 * u, y + 250 * u]], fade(ctx, y, y + 250 * u, [[0, "rgba(255,214,130,0.34)"], [1, "rgba(255,214,130,0)"]]));
+    disc(ctx, x * W, y + 25 * u, 12 * u, "#fff3c4", 9 * u);
+    ctx.beginPath();
+    ctx.arc(x * W, y + 24 * u, 31 * u, Math.PI, 0);
+    ctx.fillStyle = "#1f7a6a";
+    ctx.fill();
+  }
+  // The counter, with stools in front
+  box(ctx, 0, counter, W, H - counter, fade(ctx, counter, H, [[0, "#7a3f24"], [1, "#3d1d18"]]));
+  for (let x = 0; x < W; x += 92 * u) box(ctx, x + 8 * u, counter + 30 * u, 76 * u, H - counter - 42 * u, "rgba(0,0,0,0.16)", 5 * u);
+  box(ctx, 0, counter - 8 * u, W, 24 * u, "#c47c45");
+  box(ctx, 0, counter - 8 * u, W, 6 * u, "#eab57a");
+  const s = u * (wide ? 1.12 : 0.74);
+  const place = (x, small, paint) => at(ctx, x * W, counter - 2 * u, s, paint, small);
+  place(wide ? 0.09 : 0.13, -1, () => paintMug(ctx));
+  place(wide ? 0.15 : 0.27, 1, () => paintMug(ctx));
+  if (wide) place(0.245, 1, () => {
+    disc(ctx, 0, -5, 44, "#f6ead6", 8);
+    for (let i = 0; i < 6; i++) poly(ctx, [[-34 + i * 11, -8], [-20 + i * 11, -8], [-28 + i * 11, -32 - (i % 3) * 5]], i % 2 ? "#f5b83d" : "#e89c2a");
+  });
+  // Shots with salt and lemon, and a cocktail
+  place(wide ? 0.78 : 0.74, 1, () => {
+    for (const x of [-34, 0, 34]) {
+      poly(ctx, [[x - 13, -34], [x + 13, -34], [x + 9, 0], [x - 9, 0]], "#e9f4fb");
+      poly(ctx, [[x - 10.5, -26], [x + 10.5, -26], [x + 7.5, -5], [x - 7.5, -5]], "#f0c04a");
+      disc(ctx, x + 12, -36, 9, "#6fb644");
+      disc(ctx, x + 12, -36, 6.5, "#eaf6b8");
+    }
+  });
+  place(0.9, 1, () => {
+    line(ctx, "#e9f4fb", 5, () => {
+      ctx.moveTo(0, -48);
+      ctx.lineTo(0, -5);
+    });
+    disc(ctx, 0, -3, 24, "#e9f4fb", 5);
+    poly(ctx, [[-37, -92], [37, -92], [0, -44]], "#e9f4fb");
+    poly(ctx, [[-28, -85], [28, -85], [0, -49]], "#ff6fa5");
+    disc(ctx, 14, -90, 7, "#d9213a");
+  });
+};
+const paintToast = (ctx, frame) => {
+  const near = (Math.sin((frame / 6) * TAU) + 1) * 7;
+  for (const side of [-1, 1]) at(ctx, 105 + side * (60 - near), 104, 0.95, () => {
+    ctx.rotate(-0.16);
+    paintMug(ctx);
+  }, side);
+  if (near > 9) for (const [dx, dy] of [[-14, -6], [0, -14], [14, -6]]) star(ctx, 105 + dx, 20 + dy, 5, "#ffe27a");
+};
+
 const BALOO = { family: '"Baloo 2"', google: "Baloo+2:wght@700" };
 const flyer = (width, height, frames, paint) => ({ width, height, frames, paint });
 
@@ -953,5 +1338,29 @@ export const SCENES = {
     paintScene: paintBoard,
     flyer: flyer(230, 118, 6, paintCaps),
   },
+  discoteca: {
+    background: "#2b1160",
+    font: { family: '"Righteous"', google: "Righteous", scale: 0.95 },
+    colors: { number: "#ffffff", numberShadow: "#ff3d9a", text: "#ffffff", outline: "#160a33", accent: "#38e1ff" },
+    lights: ["255,61,154", "56,225,255", "180,92,255", "255,210,63"],
+    paintScene: paintClub,
+    flyer: flyer(220, 100, 6, paintNotes),
+  },
+  patio: {
+    background: "#7b4a8e",
+    font: { family: '"Fredoka"', google: "Fredoka:wght@700" },
+    colors: { number: "#ffd76a", numberShadow: "#c43a2c", text: "#fffaf0", outline: "#331a3a", accent: "#ffe2a0" },
+    lights: ["255,200,110", "255,130,70", "255,240,200", "240,110,130"],
+    paintScene: paintYard,
+    flyer: flyer(210, 110, 6, paintParrots),
+  },
+  bar: {
+    background: "#4a2028",
+    font: { family: '"Lobster"', google: "Lobster" },
+    colors: { number: "#ffd166", numberShadow: "#b5382f", text: "#fff6e6", outline: "#1c0b12", accent: "#ffcf8a" },
+    lights: ["255,190,90", "255,110,80", "90,200,170", "255,235,190"],
+    paintScene: paintBar,
+    flyer: flyer(210, 116, 6, paintToast),
+  },
 };
-export { at, box, curve, disc, face, glow, heart, line, paintDuck, poly, star };
+export { NEON, at, box, curve, disc, face, glow, heart, line, note, paintCooler, paintDuck, poly, star };

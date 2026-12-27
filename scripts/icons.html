@@ -89,7 +89,7 @@
       await send(`${id}-preview.jpg`, drawPreview(theme), "image/jpeg", 0.85);
     }
     // The new objects of the personal dates, over the background they were drawn for
-    for (const [ball, scene] of [["globos", "cumple"], ["movil", "bebe"], ["birrete", "pizarra"]]) {
+    for (const [ball, scene] of [["globos", "cumple"], ["movil", "bebe"], ["birrete", "pizarra"], ["pinata", "patio"]]) {
       await send(`${ball}-192.png`, drawIcon({ ...SCENES[scene], object: BALLS[ball] }, 192, { round: true }));
     }
     await send("badge.png", drawBadge());
