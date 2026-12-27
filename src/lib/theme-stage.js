@@ -75,6 +75,10 @@ export const paintParticles = (theme, density = 1) =>
     height,
   }));
 
+/** What waits at the bottom of the screen until it is opened. */
+export const paintGift = (theme, density = 1) =>
+  paintTile(theme.gift.width, theme.gift.height, theme.pixelated ? 1 : density, theme.gift.paint);
+
 /** Every frame of the flyer, one under the other, to be slid with CSS steps(). */
 export const paintFlyer = (theme, density = 1) => {
   const { width, height, frames, paint } = theme.flyer;

@@ -1,17 +1,15 @@
 ---
 import songsRaw from "../data/songs.txt?raw";
-import { parsePlaylistIds, parseSongIds } from "../lib/youtube.js";
+import { parseMusic } from "../lib/youtube.js";
 
-const songs = parseSongIds(songsRaw);
-const playlists = parsePlaylistIds(songsRaw);
+const music = parseMusic(songsRaw);
 ---
 
-{(songs.length > 0 || playlists.length > 0) && (
+{Object.keys(music).length > 0 && (
   <div
     id="music-player"
     class="music-player"
-    data-songs={JSON.stringify(songs)}
-    data-playlists={JSON.stringify(playlists)}
+    data-music={JSON.stringify(music)}
   >
     <div id="yt-panel" class="yt-dock" hidden>
       <button id="close-gift" class="icon-button yt-close" type="button" aria-label="Guardar el regalo y quitar la música">
@@ -49,23 +47,37 @@ const playlists = parsePlaylistIds(songsRaw);
 )}
 
 <script>
+  import { holiday, themeReady } from "../lib/current-holiday.js";
   import { isCompact } from "../lib/device-mode.js";
   import { burst } from "../lib/burst.js";
   import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { createSongQueue } from "../lib/queue.js";
+  import { paintGift } from "../lib/theme-stage.js";
   import { pickRandom } from "../lib/youtube.js";
 
   const GIFT_OPEN_MS = 450;
   const root = document.getElementById("music-player");
 
   if (root) {
-    const songs: string[] = JSON.parse(root.dataset.songs ?? "[]");
-    const playlists: string[] = JSON.parse(root.dataset.playlists ?? "[]");
+    type Source = { songs: string[]; playlists: string[] };
+    const music: Record<string, Source> = JSON.parse(root.dataset.music ?? "{}");
+    const { songs, playlists } = music[holiday.id] ?? music.default ?? { songs: [], playlists: [] };
     // A playlist is read live by YouTube, so songs added to it show up without a new deploy.
     const playlistMode = playlists.length > 0;
     const queue = createSongQueue(songs);
 
     const gift = document.getElementById("gift-button")!;
+    let confetti = ["🎉", "🎊", "✨", "⭐"];
+    // Each holiday brings its own gift; without a theme it is the plain emoji.
+    themeReady.then((theme: any) => {
+      if (!theme) return;
+      confetti = theme.gift.burst;
+      const drawing = paintGift(theme, isCompact() ? 1 : 2);
+      drawing.className = "gift-drawing";
+      drawing.style.imageRendering = theme.pixelated ? "pixelated" : "auto";
+      gift.querySelector(".gift-icon")!.replaceChildren(drawing);
+      gift.setAttribute("aria-label", `Sorpresa: abrir ${theme.gift.label}`);
+    });
     const panel = document.getElementById("yt-panel")!;
     const toggle = document.getElementById("toggle-song")!;
     const title = document.getElementById("yt-title")!;
@@ -169,7 +181,7 @@ const playlists = parsePlaylistIds(songsRaw);
       gift.classList.add("opening");
       setTimeout(() => {
         const { x, y } = giftCentre();
-        burst(x, y, { emojis: ["🎉", "🎊", "✨", "⭐"], count: isCompact() ? 6 : 14, spread: 70 });
+        burst(x, y, { emojis: confetti, count: isCompact() ? 6 : 14, spread: 70 });
         window.dispatchEvent(new CustomEvent(GIFT_OPENED, { detail: { x, y } }));
         gift.hidden = true;
         gift.classList.remove("opening");

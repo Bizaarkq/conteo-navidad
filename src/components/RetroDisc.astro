@@ -1,0 +1,77 @@
+<!-- Easter egg: an old record in the pocket of the Christmas sweater. It leads to the first version of the page. -->
+<button id="retro-disc" class="retro-disc" type="button" aria-label="Disco retro" hidden>
+  <svg class="retro-vinyl" viewBox="0 0 200 200" aria-hidden="true">
+    <circle cx="100" cy="100" r="99" fill="#0b0a10" />
+    <circle cx="100" cy="100" r="96" fill="#1b1922" />
+    <g fill="none" stroke="#34313f" stroke-width="1.4">
+      <circle cx="100" cy="100" r="90" /><circle cx="100" cy="100" r="84" /><circle cx="100" cy="100" r="78" />
+      <circle cx="100" cy="100" r="70" /><circle cx="100" cy="100" r="64" /><circle cx="100" cy="100" r="58" />
+      <circle cx="100" cy="100" r="50" />
+    </g>
+    <path d="M100 100 L62 8 A99 99 0 0 1 100 1 Z M100 100 L138 192 A99 99 0 0 1 100 199 Z" fill="#fff" opacity="0.16" />
+    <circle cx="100" cy="100" r="40" fill="#c40000" />
+    <circle cx="100" cy="100" r="35" fill="none" stroke="#ffdb58" stroke-width="2.5" />
+    <text x="100" y="87" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#ffdb58">2024</text>
+    <path d="M84 118 h32 M90 126 h20" stroke="#ffdb58" stroke-width="3" stroke-linecap="round" />
+    <circle cx="100" cy="100" r="6" fill="#0b0a10" />
+  </svg>
+</button>
+<div id="time-jump" class="time-jump" aria-hidden="true" hidden>
+  <div class="time-jump-rays"></div>
+  <div class="time-jump-disc"></div>
+  <div class="time-jump-boom">¡BOOM!</div>
+  <div class="time-jump-year">Volviendo a 2024…</div>
+</div>
+
+<script>
+  import { joinBase } from "../lib/asset.js";
+  import { themeReady } from "../lib/current-holiday.js";
+  import { playTimeJump } from "../lib/easter-egg-sounds.js";
+
+  const JUMP_MS = 2100;
+  const disc = document.getElementById("retro-disc")!;
+  const jump = document.getElementById("time-jump")!;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const travel = () => window.location.assign(joinBase(import.meta.env.BASE_URL, "v1/"));
+
+  disc.addEventListener("click", () => {
+    if (!jump.hidden) return;
+    if (reducedMotion) {
+      travel();
+      return;
+    }
+    // The record leaves the pocket from where it was and grows in the middle of the screen.
+    const from = disc.getBoundingClientRect();
+    const size = parseFloat(disc.style.getPropertyValue("--disc-size"));
+    jump.style.setProperty("--from-x", `${from.left + size / 2 - window.innerWidth / 2}px`);
+    jump.style.setProperty("--from-y", `${from.top + size / 2 - window.innerHeight / 2}px`);
+    jump.style.setProperty("--from-scale", String(size / Math.min(window.innerWidth, window.innerHeight)));
+    jump.querySelector(".time-jump-disc")!.replaceChildren(disc.querySelector("svg")!.cloneNode(true));
+    jump.hidden = false;
+    disc.style.visibility = "hidden";
+    playTimeJump();
+    setTimeout(travel, JUMP_MS);
+  });
+
+  // The back button can bring this page back exactly as it was left.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    jump.hidden = true;
+    disc.style.visibility = "";
+  });
+
+  themeReady.then((theme: any) => {
+    if (!theme?.secret) return;
+    const place = () => {
+      const { x, y, size, visible } = theme.secret(window.innerWidth, window.innerHeight);
+      disc.style.left = `${x}px`;
+      disc.style.top = `${y}px`;
+      disc.style.setProperty("--disc-size", `${size}px`);
+      disc.style.setProperty("--disc-visible", `${visible}px`);
+    };
+    place();
+    window.addEventListener("resize", place);
+    disc.hidden = false;
+  });
+</script>

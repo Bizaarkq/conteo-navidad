@@ -38,7 +38,7 @@
 <div id="party-lights" class="party-lights" aria-hidden="true"></div>
 
 <script>
-  import { holiday, themeReady } from "../lib/current-holiday.js";
+  import { classic, themeReady } from "../lib/current-holiday.js";
   import { isCompact, onCompact, prepareCompact } from "../lib/device-mode.js";
   import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { visibleDots } from "../lib/ornament.js";
@@ -95,8 +95,8 @@
   let lightsTimer: number | undefined;
   let compactLights: HTMLCanvasElement[] | null = null;
   let colours: string[] = [];
-  // Other holidays hang their own object and only use the lights.
-  const hasBall = holiday.id === "navidad";
+  // Themes hang their own object and only use the lights.
+  const hasBall = classic;
   const getLights = () => {
     if (!isCompact()) return createPartyLights(false, colours);
     compactLights ??= createPartyLights(true, colours);

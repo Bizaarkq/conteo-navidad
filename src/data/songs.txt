@@ -1,4 +1,4 @@
-# Christmas playlist: one YouTube entry per line.
+# Music of the page: one YouTube entry per line.
 #
 # A playlist link is read live: songs added to the playlist show up on the site
 # without a new deploy. It plays in shuffle mode.
@@ -11,5 +11,123 @@
 #
 # When a playlist is listed, the player uses it and ignores single songs.
 # Blank lines and lines starting with # are ignored.
+#
+# What comes first is for every holiday without music of its own (Christmas and New Year).
+# A line with a holiday in brackets, such as [halloween], starts the music of that holiday.
+# The names are the ids in src/lib/holidays.js.
 
 https://music.youtube.com/playlist?list=PLBSE21827cfA
+
+[san-valentin]
+# Los Panchos - Contigo aprendí
+https://youtu.be/7j62xMZHc_A
+# Luis Miguel - La incondicional
+https://youtu.be/wOjzo02Tmck
+# Álvaro Torres - Hazme olvidarla
+https://youtu.be/mUNY5AMkLoI
+# Leo Dan - Mary es mi amor
+https://youtu.be/9NhaC0-ecWw
+# Los Ángeles Negros - Y volveré
+https://youtu.be/62ZN1MjM4hE
+# José José - El amar y el querer
+https://youtu.be/RBicJYn3tGw
+# Marisela - Tu dama de hierro
+https://youtu.be/MJ3wlGkyiKU
+# Juan Luis Guerra - Burbujas de amor
+https://youtu.be/v0ckuv1xBm0
+
+[semana-santa]
+# Amarguras (marcha procesional)
+https://youtu.be/PxmgLZQkoxk
+# La Madrugá (marcha procesional)
+https://youtu.be/Uq0QTbotmag
+# Señor, pequé (marcha fúnebre)
+https://youtu.be/GG0FPMt8d4M
+# Mektub (marcha procesional)
+https://youtu.be/smHtzsfxCsA
+# Athenas - Pescador de hombres
+https://youtu.be/m0WwrQsCiN0
+# Perdona a tu pueblo, Señor
+https://youtu.be/AEB0PVQUTZY
+
+[dia-de-la-madre]
+# Denise de Kalafe - Señora, señora
+https://youtu.be/nLLXPpqzDsM
+# Pedro Infante - Las mañanitas
+https://youtu.be/0TaL-pX7pPY
+# Timbiriche - Mamá
+https://youtu.be/qChLNf6TFsc
+# José José - Madrecita
+https://youtu.be/164GxJSM07Y
+# Las mañanitas con mariachi
+https://youtu.be/UCRoMx5MVFM
+# Leo Dan - Te he prometido
+https://youtu.be/x5HfHl7FBb4
+
+[dia-del-padre]
+# Piero - Mi viejo
+https://youtu.be/69VStYa0aBA
+# Vicente Fernández - Mi viejo
+https://youtu.be/WkvYzsLHhEU
+# Alejandro Fernández - Mi querido viejo
+https://youtu.be/joNnRnZwcZQ
+# Los Tigres del Norte - Cuando se llega a viejo
+https://youtu.be/_BfgaMfWJzA
+# Franco de Vita - No basta
+https://youtu.be/02OB35a9DPc
+# Vicente Fernández - Volver, volver
+https://youtu.be/ugNQ5uIN09Q
+
+[fiestas-agostinas]
+# Los Hermanos Flores - La bala
+https://youtu.be/cX2VzCiXGjw
+# Los Hermanos Flores - Salvadoreña
+https://youtu.be/yt7I2lNBeyw
+# Orquesta San Vicente - Mix relámpago
+https://youtu.be/Z7PCZqfdXr4
+# Marito Rivera - Malévola
+https://youtu.be/0wMOCqznspE
+# Marito Rivera - Cumbia bandolera
+https://youtu.be/boVbevruVG8
+# Paquito Palaviccini - Adentro Cojutepeque
+https://youtu.be/6m9_KyIDeAs
+# Paquito Palaviccini - El xuc
+https://youtu.be/viefX8ZKroM
+# Aniceto Molina - Cumbia sampuesana
+https://youtu.be/z-moPjEOsV4
+
+[independencia]
+# Pancho Lara - El carbonero
+https://youtu.be/XReZo4gICqM
+# Pancho Lara - Las cortadoras
+https://youtu.be/iwEz0yykJQ4
+# El torito pinto
+https://youtu.be/2eM3Zr8rRPk
+# Los Hermanos Flores - Mi país
+https://youtu.be/lfX_qm03uiE
+# Los Hermanos Flores - Soy salvadoreño
+https://youtu.be/1s6r9UNYRlQ
+# Marcha a Gerardo Barrios
+https://youtu.be/vOPVNHNyOK4
+# Himno Nacional de El Salvador
+https://youtu.be/YKb9o4gEkR4
+
+[halloween]
+# Michael Jackson - Thriller
+https://youtu.be/4V90AmXnguw
+# Ray Parker Jr. - Ghostbusters
+https://youtu.be/Fe93CLbHjxQ
+# Bobby Pickett - Monster Mash
+https://youtu.be/tsPdVsIXqzU
+# Rockwell - Somebody's Watching Me
+https://youtu.be/7YvAYIJSSZY
+# Danny Elfman - This Is Halloween
+https://youtu.be/OBeVDXx1bIQ
+# Alaska y Dinarama - Mi novio es un zombi
+https://youtu.be/ZKJ-CaJWSqk
+# Addams Family Theme
+https://youtu.be/ckycZhPdMKs
+# Chavela Vargas - La Llorona
+https://youtu.be/mwNBa40y2oA
+# Saint-Saëns - Danse macabre
+https://youtu.be/k1s28gmLicc

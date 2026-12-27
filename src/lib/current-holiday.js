@@ -9,7 +9,8 @@ const root = document.documentElement;
 export const holiday = chooseHoliday(new Date(), search);
 export const holidayStart = nextStart(holiday, new Date());
 
-// Christmas is drawn by the original components; every other holiday brings a theme.
+// The Christmas of 2026 before the sweater, drawn by its own components, is kept at ?fiesta=navidad&clasica.
+export const classic = holiday.id === "navidad" && new URLSearchParams(search).has("clasica");
 const themes = import.meta.glob(["../themes/*.js", "!../themes/_*.js"]);
 
 const applyTheme = (theme) => {
@@ -42,17 +43,17 @@ const applyTheme = (theme) => {
 };
 
 const loadTheme = async () => {
-  if (holiday.id === "navidad") return null;
+  if (classic) return null;
   const { default: theme } = await themes[`../themes/${holiday.id}.js`]();
   applyTheme(theme);
   return theme;
 };
 
-root.dataset.holiday = holiday.id;
-root.classList.toggle("themed", holiday.id !== "navidad");
+root.dataset.holiday = classic ? "navidad-clasica" : holiday.id;
+root.classList.toggle("themed", !classic);
 document.title = `¿Cuánto falta para ${holiday.name}?`;
 
-/** The theme of the holiday on screen, or `null` for Christmas. */
+/** The theme of the holiday on screen, or `null` for the classic Christmas. */
 export const themeReady = loadTheme();
 
 // Once the holiday is over, move on to the next one, but never in the middle of the party.

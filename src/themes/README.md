@@ -32,7 +32,14 @@ export default {
     width: 220, height: 110, frames: 4,
     paint(ctx, frame) {},
   },
+  gift: {                                       // what is opened to start the party
+    label: "la caja de chocolates",             // completes "Sorpresa: abrir ..."
+    burst: ["💘", "🌹"],                        // emojis thrown when it opens
+    width: 100, height: 100, paint(ctx) {},
+  },
   createEffects() {},                           // optional, only for pixelated themes
+  secret(width, height) {},                     // optional: { x, y, size, visible } of the retro record, in px
+  thread(width, height) {},                     // optional: { x, y, size } of the loose thread, in px
 };
 ```
 

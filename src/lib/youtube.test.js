@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parsePlaylistIds, parseSongIds, pickRandom } from "./youtube.js";
+import { readFileSync } from "node:fs";
+import { HOLIDAYS } from "./holidays.js";
+import { parseMusic, parsePlaylistIds, parseSongIds, pickRandom } from "./youtube.js";
 
 test("parseSongIds accepts bare ids and every common YouTube link format", () => {
   const raw = [
@@ -58,4 +60,23 @@ test("parsePlaylistIds reads playlist links from YouTube and YouTube Music", () 
 
 test("parseSongIds ignores playlist links", () => {
   assert.deepEqual(parseSongIds("https://music.youtube.com/playlist?list=PLBSE21827cfA"), []);
+});
+
+test("parseMusic splits the list by holiday and drops the empty ones", () => {
+  const raw = "# intro\nhttps://music.youtube.com/playlist?list=PLBSE21827cfA\n[halloween]\n# Thriller\ndQw4w9WgXcQ\n[navidad]\n";
+  assert.deepEqual(parseMusic(raw), {
+    default: { songs: [], playlists: ["PLBSE21827cfA"] },
+    halloween: { songs: ["dQw4w9WgXcQ"], playlists: [] },
+  });
+});
+
+test("the songs list only names real holidays, and keeps the shared playlist", () => {
+  const music = parseMusic(readFileSync("src/data/songs.txt", "utf8"));
+  assert.equal(music.default.playlists.length, 1);
+  const ids = HOLIDAYS.map(({ id }) => id);
+  for (const [id, { songs, playlists }] of Object.entries(music)) {
+    if (id === "default") continue;
+    assert.ok(ids.includes(id), id);
+    assert.ok(playlists.length > 0 || songs.length >= 5, `${id} has too few songs`);
+  }
 });

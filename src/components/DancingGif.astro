@@ -75,7 +75,7 @@
   const stripUrl = (info: GifInfo) => asset(`assets/strips/${fileName(info.src)}`);
   const readyStrips: { info: GifInfo; image: HTMLImageElement }[] = [];
 
-  prepareCompact(async () => {
+  if (holiday.gifs) prepareCompact(async () => {
     for (const info of pickPool(GIFS, COMPACT_POOL_SIZE) as GifInfo[]) {
       const image = new Image();
       image.src = stripUrl(info);
@@ -90,7 +90,10 @@
     scheduleFill();
   });
 
-  const availableGifs = () => (isCompact() ? readyStrips.map(({ info }) => info) : GIFS);
+  const availableGifs = () => {
+    if (!holiday.gifs) return [];
+    return isCompact() ? readyStrips.map(({ info }) => info) : GIFS;
+  };
 
   const EXIT_MS = 600;
   const HIT_EXIT_MS = 750;
@@ -364,7 +367,8 @@
     const rect = countdown?.getBoundingClientRect();
     const safeTop = 10;
     const lift = rect ? safeTop - rect.top : 0;
-    const compactBottom = rect ? safeTop + rect.height * COUNTDOWN_SCALE : 120;
+    // Its own height, not the one on screen, which may already be scaled to make room for the player.
+    const compactBottom = countdown ? safeTop + countdown.offsetHeight * COUNTDOWN_SCALE : 120;
     style.setProperty("--countdown-lift", `${lift}px`);
     style.setProperty("--gallery-hud-top", `${compactBottom + 6}px`);
 

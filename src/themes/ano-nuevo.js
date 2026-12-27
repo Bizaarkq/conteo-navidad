@@ -208,7 +208,45 @@ const paintPlane = (ctx, frame) => {
 
 const scrap = (color, width, height) => ({ width, height, paint: (ctx) => { ctx.fillStyle = color; ctx.fillRect(0, 0, width, height); } });
 
+const CHAMPAGNE = [
+  ".......nn.......",
+  "......nccn......",
+  "......nccn......",
+  ".....nyyyyn.....",
+  ".....nyYYyn.....",
+  ".....nyyyyn.....",
+  ".....nyYyyn.....",
+  ".....nyyyyn.....",
+  "......ngGn......",
+  "......ngGn......",
+  ".....nggGGn.....",
+  "....nlggggGn....",
+  "...nlgggggGGn...",
+  "...nlgggggGGn...",
+  "...nlgggggGGn...",
+  "...nwwwwwwwwn...",
+  "...nwwrrrrwwn...",
+  "...nwryyyyrwn...",
+  "...nwryrryrwn...",
+  "...nwryyyyrwn...",
+  "...nwwrrrrwwn...",
+  "...nwwwwwwwwn...",
+  "...nlgggggGGn...",
+  "...nlgggggGGn...",
+  "...nggggggGGn...",
+  "....nnnnnnnn....",
+];
+const CHAMPAGNE_COLORS = { n: "#0b0a1f", c: "#d9a066", y: "#ffd84d", Y: "#fff3a8", g: "#2fa35c", G: "#1c6e46", l: "#8df0a8", w: "#fff8e0", r: "#ff4d7d" };
+const paintChampagne = (ctx) => {
+  CHAMPAGNE.forEach((row, y) => [...row].forEach((key, x) => {
+    if (key === ".") return;
+    ctx.fillStyle = CHAMPAGNE_COLORS[key];
+    ctx.fillRect(x, y, 1, 1);
+  }));
+};
+
 export default {
+  gift: { label: "la champaña", burst: ["🍾", "🥂", "🎆", "✨"], width: 16, height: 26, paint: paintChampagne },
   id: "ano-nuevo",
   background: "#0d0a2c",
   pixelated: true,
