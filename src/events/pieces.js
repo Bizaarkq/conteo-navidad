@@ -1,6 +1,6 @@
 // What a personal date can hang, throw and open, besides the pieces of the holidays.
 import { TAU } from "../themes/_folk-art.js";
-import { at, balloon, box, curve, disc, face, heart, line, paintDuck, poly, star } from "./scenes.js";
+import { NEON, at, balloon, box, curve, disc, face, heart, line, note, paintCooler, paintMug, paintDuck, poly, star } from "./scenes.js";
 
 const COLOURS = ["#ff5d8f", "#ffd23f", "#3bceac", "#5aa9ff", "#ff8c42", "#c77dff"];
 
@@ -102,7 +102,42 @@ const paintCap = (ctx, time) => {
   disc(ctx, 110, 102, 8, "#ffd166", 5);
 };
 
+// A piñata of seven points. Each point is a cone, nearer or farther as it turns.
+const paintPinata = (ctx, time) => {
+  const turn = turnAt(time);
+  const middle = 128;
+  line(ctx, "#f6e2b8", 4, () => {
+    ctx.moveTo(110, 0);
+    ctx.lineTo(110, middle);
+  });
+  const cones = Array.from({ length: 7 }, (_, i) => {
+    const angle = Math.PI / 2 + ((i + 0.5) * TAU) / 7;
+    return { color: COLOURS[i % 6], x: Math.cos(angle) * Math.cos(turn), y: Math.sin(angle), z: Math.cos(angle) * Math.sin(turn) };
+  }).sort((a, b) => a.z - b.z);
+  const cone = ({ color, x, y, z }) => {
+    const flat = Math.hypot(x, y) || 1;
+    const [nx, ny] = [-y / flat, x / flat];
+    const point = (reach, half) => [[110 + x * reach + nx * half, middle + y * reach + ny * half], [110 + x * reach - nx * half, middle + y * reach - ny * half]];
+    const long = 86 + z * 8;
+    for (const [from, to, tone] of [[24, 0.42, color], [0.42, 0.7, "#fff4e0"], [0.7, 1, color]]) {
+      const start = from === 24 ? 24 : long * from;
+      const end = long * to;
+      const wide = (reach) => 23 * (1 - (reach - 24) / (long - 24)) + 2;
+      const [a, b] = point(start, wide(start));
+      const [c, d] = point(end, wide(end));
+      poly(ctx, [a, b, d, c], tone);
+    }
+    const [tipX, tipY] = [110 + x * long, middle + y * long];
+    for (const dx of [-6, 0, 6]) curve(ctx, color, 3, [tipX, tipY], [tipX + dx, tipY + 8], [tipX + dx * 1.3, tipY + 20]);
+  };
+  cones.filter(({ z }) => z < 0).forEach(cone);
+  disc(ctx, 110, middle, 38, "#ff5d8f");
+  for (let i = 0; i < 3; i++) disc(ctx, 110, middle - 18 + i * 18, i === 1 ? 37 : 32, ["#ffd23f", "#3bceac", "#ff8c42"][i], 6);
+  cones.filter(({ z }) => z >= 0).forEach(cone);
+};
+
 export const BALLS = {
+  pinata: { width: 220, height: 240, fps: 12, paint: paintPinata },
   globos: { width: 220, height: 226, fps: 12, paint: paintBalloonBall },
   movil: { width: 220, height: 224, fps: 12, paint: paintMobile },
   birrete: { width: 220, height: 210, fps: 12, paint: paintCap },
@@ -114,6 +149,30 @@ const tiny = (size, paint) => ({ width: size, height: size, paint });
 const fall = (sprites, pile, more) => ({ sprites, density: 0.7, speed: [26, 60], sway: [14, 36], spin: true, pile, ...more });
 
 export const CONFETTI = {
+  notas: fall(NEON.slice(0, 5).map((color, i) => tiny(26, (ctx) => note(ctx, 13, 14, 0.62, color, i % 2 === 1))), NEON, { density: 0.5, spin: false }),
+  antojitos: fall([
+    tiny(22, (ctx) => {
+      // Slice of lemon
+      disc(ctx, 11, 11, 10, "#6fb644");
+      disc(ctx, 11, 11, 8, "#f1f9cf");
+      for (let i = 0; i < 6; i++) at(ctx, 11, 11, 1, () => {
+        ctx.rotate((i * TAU) / 6);
+        poly(ctx, [[1.2, 0], [6.4, -2.6], [6.4, 2.6]], "#b5dc6a");
+      });
+    }),
+    tiny(24, (ctx) => {
+      // Chilli
+      curve(ctx, "#e0362b", 6, [7, 6], [19, 9], [17, 20]);
+      curve(ctx, "#4f9a4a", 3, [6, 6], [4, 3], [6, 1]);
+    }),
+    tiny(9, (ctx) => disc(ctx, 4.5, 4.5, 4, "#ffb03a")),
+    tiny(7, (ctx) => disc(ctx, 3.5, 3.5, 3, "#ff7a2b")),
+    tiny(20, (ctx) => {
+      // Tomato
+      disc(ctx, 10, 11, 8.5, "#ef4b3a", 7.6);
+      star(ctx, 10, 5, 5, "#4f9a4a");
+    }),
+  ], ["#ffb03a", "#ef4b3a", "#8fc95a", "#ffe2a0"], { density: 0.45 }),
   papelitos: fall([...COLOURS.map((color, i) => scrap(color, i % 2 ? 7 : 12, i % 2 ? 11 : 6))], COLOURS, { density: 0.9 }),
   globitos: fall(COLOURS.slice(0, 5).map((color) => ({ width: 18, height: 26, paint: (ctx) => balloon(ctx, 9, 10, 8.4, color) })), COLOURS, { density: 0.45, spin: false, speed: [20, 44] }),
   estrellas: fall([["#ffe27a", 18], ["#fff6d0", 13], ["#ffc23d", 15], ["#ffffff", 10]].map(([color, size]) => tiny(size, (ctx) => star(ctx, size / 2, size / 2, size / 2, color))), ["#ffe27a", "#fff6d0", "#ffc23d"]),
@@ -216,6 +275,29 @@ const diploma = (ctx) => {
   disc(ctx, 49, 52, 12, "#ffd96a");
   star(ctx, 49, 52, 9, "#e0912e");
 };
+const cocktail = (ctx) => {
+  line(ctx, "#ff3d9a", 5, () => {
+    ctx.moveTo(44, 46);
+    ctx.lineTo(72, 4);
+  });
+  line(ctx, "#dff4ff", 6, () => {
+    ctx.moveTo(50, 58);
+    ctx.lineTo(50, 88);
+  });
+  disc(ctx, 50, 91, 25, "#dff4ff", 6);
+  poly(ctx, [[10, 22], [90, 22], [50, 64]], "#dff4ff");
+  poly(ctx, [[20, 29], [80, 29], [50, 60]], "#ff6fb5");
+  poly(ctx, [[34, 44], [66, 44], [50, 60]], "#ffb347");
+  disc(ctx, 82, 20, 15, "#ffd23f");
+  disc(ctx, 82, 20, 11, "#fff2b0");
+  for (let i = 0; i < 3; i++) line(ctx, "#ffd23f", 2, () => {
+    ctx.moveTo(82 - Math.cos((i * Math.PI) / 3) * 10, 20 - Math.sin((i * Math.PI) / 3) * 10);
+    ctx.lineTo(82 + Math.cos((i * Math.PI) / 3) * 10, 20 + Math.sin((i * Math.PI) / 3) * 10);
+  });
+  disc(ctx, 38, 36, 4, "rgba(255,255,255,0.7)");
+};
+const cooler = (ctx) => at(ctx, 50, 95, 0.55, () => paintCooler(ctx));
+const mug = (ctx) => at(ctx, 44, 95, 0.98, () => paintMug(ctx));
 const gift = (label, burst, paint) => ({ label, burst, width: 100, height: 100, paint });
 
 export const GIFTS = {
@@ -223,5 +305,8 @@ export const GIFTS = {
   biberon: gift("el biberón", ["🍼", "🧸", "💖", "⭐"], bottle),
   coco: gift("el coco helado", ["🥥", "🌴", "🌊", "☀️"], coconut),
   maletin: gift("el maletín", ["💼", "📎", "🎉", "☕"], briefcase),
+  cerveza: gift("la cerveza", ["🍻", "🍋", "🎶", "✨"], mug),
+  coctel: gift("el cóctel", ["🍹", "💃", "🎶", "✨"], cocktail),
+  hielera: gift("la hielera", ["🍖", "🌶️", "🍋", "🔥"], cooler),
   diploma: gift("el diploma", ["🎓", "📜", "⭐", "🎉"], diploma),
 };

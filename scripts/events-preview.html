@@ -12,8 +12,8 @@ Object.values(SCENES).forEach((scene, i) => {
   paintScene(place(document.createElement("canvas"), x + 486, y), scene, 390, 844); document.body.lastChild.style.width = "150px"; document.body.lastChild.style.height = "325px";
   if (scene.flyer) { const strip = paintFlyer(scene); const c = place(document.createElement("canvas"), x, y + 274); c.width = 480; c.height = 90; c.style.background = scene.background; for (let f = 0; f < 3; f++) c.getContext("2d").drawImage(strip, 0, f * 2 % scene.flyer.frames * scene.flyer.height, scene.flyer.width, scene.flyer.height, f * 160, 0, 155, (155 * scene.flyer.height) / scene.flyer.width); }
 });
-Object.values(BALLS).forEach((object, i) => [0, 0.7, 1.9].forEach((time, j) => createObject(place(document.createElement("canvas"), (i * 3 + j) * 212, 750), { object }, 900, 780)(time)));
+Object.values(BALLS).forEach((object, i) => [0, 0.7, 1.9].forEach((time, j) => createObject(place(document.createElement("canvas"), ((i * 3 + j) % 9) * 212, 1130 + Math.floor(i / 3) * 235), { object }, 900, 780)(time)));
 const tile = (w, h, size, paint) => { const c = document.createElement("canvas"); c.width = w * size; c.height = h * size; const ctx = c.getContext("2d"); ctx.scale(size, size); paint(ctx); return c; };
-Object.values(GIFTS).forEach(({ width, height, paint }, i) => place(tile(width, height, 1.5, paint), i * 165, 985));
-Object.values(CONFETTI).flatMap(({ sprites }) => sprites).forEach(({ width, height, paint }, i) => place(tile(width, height, 3, paint), 850 + (i % 11) * 88, 985 + Math.floor(i / 11) * 85));
+Object.values(GIFTS).forEach(({ width, height, paint }, i) => place(tile(width, height, 1.5, paint), (i % 8) * 165, 1610 + Math.floor(i / 8) * 160));
+Object.values(CONFETTI).flatMap(({ sprites }) => sprites).forEach(({ width, height, paint }, i) => place(tile(width, height, 3, paint), (i % 20) * 92, 1930 + Math.floor(i / 20) * 85));
 </script></body></html>

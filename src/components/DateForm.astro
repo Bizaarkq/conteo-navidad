@@ -1,7 +1,7 @@
 ---
 // Adds or changes a personal date: a type, a name and a day are enough, and the pieces can be swapped.
 import { OPTIONS, TYPES } from "../events/options.js";
-import { MAX_NAME } from "../lib/custom-dates.js";
+import { MAX_MESSAGE, MAX_NAME } from "../lib/custom-dates.js";
 
 const PIECES = [
   { kind: "scene", title: "Fondo" },
@@ -37,6 +37,10 @@ const PIECES = [
           <input name="date" type="date" min="1900-01-01" max="2199-12-31" required />
         </label>
         <label class="date-check"><input name="yearly" type="checkbox" /><span>Se repite cada año</span></label>
+        <label class="date-line">
+          <span>Mensaje sorpresa 💌 (opcional)</span>
+          <textarea name="message" rows="2" maxlength={MAX_MESSAGE} placeholder="Se abre el día de la fiesta"></textarea>
+        </label>
         {PIECES.map(({ kind, title }) => (
           <fieldset>
             <legend>{title}</legend>
@@ -288,6 +292,7 @@ const PIECES = [
     field("name").placeholder = typeOf(date.type).example;
     field("date").value = date.date;
     field("yearly").checked = date.yearly;
+    field("message").value = date.message;
   };
   const close = () => {
     dialog.hidden = true;
@@ -326,8 +331,8 @@ const PIECES = [
     if (!name) return;
     if (name === "type") {
       // Another type brings its own pieces; what was written stays.
-      const { id, version, name: written, date: day, songs, playlist } = date;
-      date = { ...newDate(value), id, version, name: written, date: day, songs, playlist };
+      const { id, version, name: written, date: day, songs, playlist, message } = date;
+      date = { ...newDate(value), id, version, name: written, date: day, songs, playlist, message };
       show();
     } else date[name] = name === "yearly" ? checked : value;
     paintPreview();
@@ -367,7 +372,7 @@ const PIECES = [
     if (event.key === "Escape") close();
     if (event.key !== "Tab") return;
     // The keyboard stays inside while it is open.
-    const stops = Array.from(form.querySelectorAll<HTMLElement>("button:not([hidden]), input"));
+    const stops = Array.from(form.querySelectorAll<HTMLElement>("button:not([hidden]), input, textarea"));
     const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
     if (document.activeElement !== edge) return;
     event.preventDefault();

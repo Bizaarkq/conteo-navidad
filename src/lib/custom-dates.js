@@ -1,10 +1,12 @@
 import { iconOf, OPTIONS, TYPES } from "../events/options.js";
+import { seal, unseal } from "./sealed.js";
 
 // The dates each person adds. They live in localStorage, and travel to other people inside a link.
 const KEY = "my-dates";
 const MAX_DATES = 40;
 export const MAX_NAME = 40;
 export const MAX_SONGS = 15;
+export const MAX_MESSAGE = 120;
 const ID_PATTERN = /^mio-[a-z0-9]{4,16}$/;
 const SONG_PATTERN = /^[\w-]{11}$/;
 const PLAYLIST_PATTERN = /^[\w-]{12,64}$/;
@@ -17,7 +19,7 @@ const newId = () => `mio-${Date.now().toString(36)}${Math.random().toString(36).
 /** A date to be filled in, with the pieces of its type. */
 export const newDate = (type) => {
   const { id, scene, ball, confetti, gift, yearly = false } = typeOf(type);
-  return { id: newId(), version: 1, type: id, name: "", date: "", yearly, scene, ball, confetti, gift, songs: [], playlist: "", shared: false };
+  return { id: newId(), version: 1, type: id, name: "", date: "", yearly, scene, ball, confetti, gift, songs: [], playlist: "", message: "", shared: false };
 };
 
 const isRealDay = (text) => {
@@ -26,11 +28,17 @@ const isRealDay = (text) => {
   return year >= 1900 && date.getMonth() === month - 1 && date.getDate() === day;
 };
 
+/** One line, without invisible characters, which can turn the text around. The joiner of emojis such as 👨‍👩‍👧 stays. */
+const written = (text, max) => {
+  const line = String(text ?? "").replace(/(?:(?!\u200d)[\p{C}\s])+/gu, " ").trim();
+  // Never cut through the middle of an emoji.
+  return line.slice(0, max).replace(/[\ud800-\udbff]$/, "").trim();
+};
+
 /** The same date with only known values, or `null` if it is not one. Links can bring anything. */
 export const clean = (raw) => {
   if (!raw || !ID_PATTERN.test(raw.id) || !isRealDay(raw.date)) return null;
-  // Without invisible characters, which can turn the text around.
-  const name = String(raw.name ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, MAX_NAME).trim();
+  const name = written(raw.name, MAX_NAME);
   if (!name) return null;
   const type = typeOf(raw.type);
   const pieces = PIECES.map((kind) => [kind, OPTIONS[kind].some(({ id }) => id === raw[kind]) ? raw[kind] : type[kind]]);
@@ -41,6 +49,8 @@ export const clean = (raw) => {
   return {
     id: raw.id, version, type: type.id, name, date: raw.date, yearly: Boolean(raw.yearly), ...Object.fromEntries(pieces),
     songs: [...new Set(songs)].slice(0, MAX_SONGS), playlist,
+    // Kept for the day itself
+    message: written(raw.message, MAX_MESSAGE),
     // It came in a link: this person can see it, but not change it.
     shared: Boolean(raw.shared),
   };
@@ -72,14 +82,21 @@ export const saveDate = (date) => {
 export const removeDate = (id) => write(savedDates().filter((date) => date.id !== id));
 
 // ---- Sharing. After the #, so the names people write never reach the server.
-const FIELDS = { conteo: "id", v: "version", nombre: "name", fecha: "date", tipo: "type", fondo: "scene", bola: "ball", confeti: "confetti", regalo: "gift", musica: "songs", playlist: "playlist" };
+// The values go one per line, in this order: new ones are only added at the end, so old links still work.
+const ORDER = ["id", "version", "name", "date", "type", "scene", "ball", "confetti", "gift", "songs", "playlist", "yearly", "message"];
+// The first links had the values in sight.
+const FIRST_LINKS = { conteo: "id", v: "version", nombre: "name", fecha: "date", tipo: "type", fondo: "scene", bola: "ball", confeti: "confetti", regalo: "gift", musica: "songs", playlist: "playlist", anual: "yearly" };
 
 export const shareHash = (date) => {
-  const params = new URLSearchParams(Object.entries(FIELDS).map(([param, field]) => [param, String(date[field])]).filter(([, value]) => value));
-  // Dots are not escaped as commas are: a shorter link makes a code easier to read.
-  if (date.songs.length) params.set("musica", date.songs.join("."));
-  if (date.yearly) params.set("anual", "1");
-  return `#${params}`;
+  const values = { ...date, songs: date.songs.join("."), yearly: date.yearly ? "1" : "" };
+  return `#c=${seal(ORDER.map((field) => values[field]).join("\n"))}`;
+};
+
+const readHash = (hash) => {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  if (!params.has("c")) return Object.fromEntries(Object.entries(FIRST_LINKS).map(([param, field]) => [field, params.get(param) ?? undefined]));
+  const values = unseal(params.get("c"))?.split("\n") ?? [];
+  return Object.fromEntries(ORDER.map((field, i) => [field, values[i]]));
 };
 
 // A shared date with no room to be saved: it lasts as long as the page.
@@ -87,9 +104,7 @@ let visiting = null;
 
 /** Reads the date of a link and saves it: { date, saved }, or `null` if the link brings none. */
 export const receive = (hash) => {
-  const params = new URLSearchParams(hash.replace(/^#/, ""));
-  const raw = Object.fromEntries(Object.entries(FIELDS).map(([param, field]) => [field, params.get(param) ?? undefined]));
-  const shared = clean({ ...raw, yearly: params.has("anual"), shared: true });
+  const shared = clean({ ...readHash(hash), shared: true });
   if (!shared) return null;
   const mine = savedDates().find(({ id }) => id === shared.id);
   // What this person created only changes in their own form.

@@ -1,0 +1,270 @@
+---
+// What waits for the day of a personal date: the candles of a birthday, and the message of who created it.
+---
+
+<button id="surprise-open" class="share-open surprise-open" type="button" hidden><span id="surprise-open-label" class="share-open-label"></span><span id="surprise-open-icon"></span></button>
+
+<div id="surprise" class="share-date surprise" role="dialog" aria-modal="true" aria-labelledby="surprise-title" hidden>
+  <div class="share-card surprise-card">
+    <h2 id="surprise-title"></h2>
+    <canvas id="surprise-cake" class="surprise-cake" aria-hidden="true" hidden></canvas>
+    <p id="surprise-message" class="surprise-message" hidden></p>
+    <p id="surprise-status" role="status"></p>
+    <div class="share-buttons">
+      <button id="surprise-blow" class="surprise-main" type="button" hidden>Soplar 🎤</button>
+      <button id="surprise-tap" type="button" hidden>Apagar una vela</button>
+      <button id="surprise-again" type="button" hidden>Encender otra vez</button>
+      <button id="surprise-close" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { burst } from "../lib/burst.js";
+  import { createBlowMeter, noisiness } from "../lib/blow.js";
+  import { holiday, holidayStart, themeReady } from "../lib/current-holiday.js";
+  import { HOLIDAY_ARRIVED } from "../lib/events.js";
+
+  const AFTER_THE_FLASH_MS = 3500;
+  const FRAME_MS = 33;
+  const NEXT_CANDLE_MS = 230;
+  const HELP_MS = 9000;
+  const HOW = "Toca las velas para apagarlas, o usa el micrófono y sopla. No se graba nada.";
+  const HOW_WITHOUT = "Toca las velas para apagarlas.";
+
+  const byId = (id: string) => document.getElementById(id)!;
+  const dialog = byId("surprise");
+  const opener = byId("surprise-open");
+  const title = byId("surprise-title");
+  const status = byId("surprise-status");
+  const message = byId("surprise-message");
+  const canvas = byId("surprise-cake") as HTMLCanvasElement;
+  const blow = byId("surprise-blow") as HTMLButtonElement;
+  const tap = byId("surprise-tap");
+  const again = byId("surprise-again");
+  const done = byId("surprise-close");
+  const { custom, name } = holiday as any;
+  const hasCake = custom?.type === "cumple";
+  const canListen = Boolean(navigator.mediaDevices?.getUserMedia && (window.AudioContext || (window as any).webkitAudioContext));
+  let arrived = false;
+  // A rehearsal arrives before the day: who received the date does not get to read the message then.
+  const isTheDay = () => Date.now() >= holidayStart.getTime();
+
+  const nameOpener = () => {
+    const [icon, label] = arrived && hasCake ? ["🎂", "Soplar las velas"] : ["💌", "Mensaje sorpresa"];
+    byId("surprise-open-icon").textContent = icon;
+    byId("surprise-open-label").textContent = `${label} `;
+    opener.setAttribute("aria-label", label);
+    opener.hidden = !(custom && (custom.message || (arrived && hasCake)));
+  };
+
+  const showMessage = () => {
+    if (!custom.message) return;
+    const mayRead = isTheDay() || !custom.shared;
+    message.hidden = !mayRead;
+    message.textContent = custom.message;
+    if (!mayRead) status.textContent = "También hay un mensaje: se abre el día de la fiesta 💌";
+    else if (!isTheDay()) status.textContent = "Solo tú lo ves por ahora: a los demás se les abre ese día.";
+  };
+
+  // ---- The microphone. Its sound is only measured, never kept nor sent.
+  let microphone: { stop: () => void; read: (ms: number) => number } | null = null;
+  // Each time it is turned on or off, an answer that comes late no longer counts.
+  let asked = 0;
+  const stopListening = () => {
+    asked++;
+    microphone?.stop();
+    microphone = null;
+    blow.disabled = false;
+  };
+  const listen = async () => {
+    const mine = ++asked;
+    blow.disabled = true;
+    status.textContent = "Dale permiso al micrófono para que te escuche.";
+    try {
+      // The filters for calls remove exactly the sound of blowing.
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const release = () => stream.getTracks().forEach((track) => track.stop());
+      if (mine !== asked) return release();
+      const context: AudioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      context.resume();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0;
+      context.createMediaStreamSource(stream).connect(analyser);
+      const wave = new Uint8Array(analyser.fftSize);
+      const decibels = new Float32Array(analyser.frequencyBinCount);
+      // Up to 5000 Hz, without the hum of the first ones
+      const last = Math.min(decibels.length, Math.round((5000 * analyser.fftSize) / context.sampleRate));
+      const step = createBlowMeter();
+      microphone = {
+        stop: () => {
+          release();
+          context.close();
+        },
+        read: (ms) => {
+          analyser.getByteTimeDomainData(wave);
+          analyser.getFloatFrequencyData(decibels);
+          const level = Math.sqrt(wave.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) / wave.length);
+          return step(level, noisiness(Array.from(decibels.subarray(3, last), (value) => 10 ** (value / 10))), ms);
+        },
+      };
+      status.textContent = "Te escucho: pide un deseo y sopla fuerte, cerca del micrófono.";
+      helpAt = performance.now() + HELP_MS;
+    } catch {
+      if (mine !== asked) return;
+      blow.disabled = false;
+      blow.hidden = true;
+      status.textContent = `No hay permiso para usar el micrófono. ${HOW_WITHOUT}`;
+      tap.focus();
+    }
+  };
+
+  // ---- The cake
+  let cake: any = null;
+  let base: HTMLCanvasElement | null = null;
+  let wentOut: (number | null)[] = [];
+  let frame = 0;
+  let helpAt = 0;
+  let nextAt = 0;
+  let lastFrame = 0;
+  const lit = () => wentOut.map((time, i) => (time === null ? i : -1)).filter((i) => i >= 0);
+
+  const paintCake = (time: number, breath: number) => {
+    const ctx = canvas.getContext("2d")!;
+    const scale = canvas.width / cake.CAKE.width;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(base!, 0, 0);
+    ctx.scale(scale, scale);
+    wentOut.forEach((out, i) => (out === null ? cake.paintFlame(ctx, i, time / 1000, breath) : cake.paintSmoke(ctx, i, (time - out) / 1000)));
+  };
+  const step = (time: number) => {
+    frame = requestAnimationFrame(step);
+    const passed = time - lastFrame;
+    if (passed < FRAME_MS - 4) return;
+    lastFrame = time;
+    const breath = microphone ? microphone.read(Math.min(passed, 100)) : 0;
+    if (breath > 0 && time > nextAt) {
+      nextAt = time + NEXT_CANDLE_MS;
+      putOut(lit()[0]);
+    }
+    if (microphone && helpAt && time > helpAt) {
+      helpAt = 0;
+      status.textContent = "No te escucho bien: acércate más al micrófono, o toca las velas.";
+    }
+    paintCake(time, breath);
+    // Nothing moves any more once the smoke is gone.
+    if (!lit().length && wentOut.every((out) => time - out! > 2000)) cancelAnimationFrame(frame);
+  };
+  const putOut = (i: number | undefined) => {
+    if (i === undefined || wentOut[i] !== null) return;
+    wentOut[i] = performance.now();
+    helpAt = 0;
+    const left = lit().length;
+    if (left) {
+      status.textContent = left === 1 ? "¡Queda una vela!" : `¡Quedan ${left} velas!`;
+      return;
+    }
+    stopListening();
+    title.textContent = "¡Que se cumpla tu deseo!";
+    status.textContent = "";
+    blow.hidden = true;
+    tap.hidden = true;
+    again.hidden = false;
+    showMessage();
+    done.focus();
+    const { left: x, top: y, width, height } = canvas.getBoundingClientRect();
+    burst(x + width / 2, y + height / 2, { emojis: ["🎉", "✨", "🎂", "🎈", "💖"], count: 18, spread: 110 });
+  };
+  const lightCandles = async () => {
+    title.textContent = "Pide un deseo";
+    status.textContent = canListen ? HOW : HOW_WITHOUT;
+    message.hidden = true;
+    again.hidden = true;
+    blow.hidden = !canListen;
+    tap.hidden = false;
+    (canListen ? blow : tap).focus();
+    cake ??= await import("../events/cake.js");
+    const { CAKE, CANDLES, paintCakeBase } = cake;
+    const scale = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = CAKE.width * scale;
+    canvas.height = CAKE.height * scale;
+    base = document.createElement("canvas");
+    base.width = canvas.width;
+    base.height = canvas.height;
+    const ctx = base.getContext("2d")!;
+    ctx.scale(scale, scale);
+    paintCakeBase(ctx);
+    wentOut = CANDLES.map(() => null);
+    canvas.hidden = false;
+    cancelAnimationFrame(frame);
+    if (!dialog.hidden) frame = requestAnimationFrame(step);
+  };
+
+  // ---- The window
+  const open = () => {
+    dialog.hidden = false;
+    message.hidden = true;
+    status.textContent = "";
+    for (const part of [canvas, blow, tap, again]) part.hidden = true;
+    if (arrived && hasCake) return void lightCandles();
+    done.focus();
+    if (arrived || !custom.shared) {
+      title.textContent = "Un mensaje para ti 💌";
+      showMessage();
+    } else {
+      title.textContent = "Hay un mensaje guardado 💌";
+      status.textContent = `Se abre cuando llegue ${name}. ¡Vuelve ese día!`;
+    }
+  };
+  const close = () => {
+    dialog.hidden = true;
+    cancelAnimationFrame(frame);
+    stopListening();
+    opener.focus();
+  };
+  opener.addEventListener("click", open);
+  done.addEventListener("click", close);
+  again.addEventListener("click", lightCandles);
+  blow.addEventListener("click", listen);
+  tap.addEventListener("click", () => putOut(lit()[0]));
+  canvas.addEventListener("click", (event) => {
+    if (!cake) return;
+    const box = canvas.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * cake.CAKE.width;
+    const distance = (i: number) => Math.abs(cake.CANDLES[i][0] - x);
+    putOut(lit().sort((a, b) => distance(a) - distance(b))[0]);
+  });
+  dialog.addEventListener("click", (event) => event.target === dialog && close());
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+    if (event.key !== "Tab") return;
+    // The keyboard stays inside while it is open.
+    const stops = Array.from(dialog.querySelectorAll<HTMLButtonElement>("button:not([hidden])")).filter((button) => !button.disabled);
+    const now = stops.indexOf(document.activeElement as HTMLButtonElement);
+    event.preventDefault();
+    stops[(now + (event.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden || !microphone) return;
+    stopListening();
+    status.textContent = HOW;
+  });
+
+  let timer: number | undefined;
+  window.addEventListener(HOLIDAY_ARRIVED, async (event) => {
+    const now = (event as CustomEvent<{ arrived: boolean }>).detail.arrived;
+    if (!custom || now === arrived) return;
+    arrived = now;
+    nameOpener();
+    clearTimeout(timer);
+    if (!arrived || opener.hidden) return;
+    await themeReady;
+    timer = window.setTimeout(() => {
+      // Never over another window
+      if (arrived && !document.querySelector('[role="dialog"]:not([hidden])')) open();
+    }, AFTER_THE_FLASH_MS);
+  });
+  nameOpener();
+</script>

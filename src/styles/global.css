@@ -2026,6 +2026,7 @@ body.gallery-on .holiday-menu {
   margin-bottom: 18px;
 }
 
+.date-line textarea,
 .date-line input {
   box-sizing: border-box;
   width: 100%;
@@ -2039,6 +2040,12 @@ body.gallery-on .holiday-menu {
   font: 1.05rem system-ui, sans-serif;
 }
 
+.date-line textarea {
+  height: auto;
+  resize: vertical;
+}
+
+.date-line textarea::placeholder,
 .date-line input::placeholder {
   color: #b3a6c8;
 }
@@ -2258,6 +2265,37 @@ body.gallery-on .holiday-menu {
   }
 }
 
+/* What waits for the day: under the share button */
+.surprise-open {
+  top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+}
+
+.surprise {
+  z-index: 190;
+}
+
+.surprise-cake {
+  display: block;
+  width: 100%;
+  max-width: min(380px, 46vh);
+  margin: 0 auto;
+  cursor: pointer;
+}
+
+.surprise-cake[hidden],
+.surprise-message[hidden] {
+  display: none;
+}
+
+.surprise-message {
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff4e0;
+  color: #3a1c30;
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
 .share-date {
   position: fixed;
   top: 0;
@@ -2322,6 +2360,15 @@ body.gallery-on .holiday-menu {
   .share-code {
     max-width: 66vh;
   }
+
+  .surprise-message {
+    padding: 28px;
+    font-size: 2.2rem;
+  }
+
+  .surprise-card h2 {
+    font-size: 2rem;
+  }
 }
 
 .share-buttons {
@@ -2340,6 +2387,15 @@ body.gallery-on .holiday-menu {
   cursor: pointer;
 }
 
+.share-buttons button[hidden] {
+  display: none;
+}
+
+.share-buttons button:disabled {
+  opacity: 0.6;
+}
+
+.share-buttons .surprise-main,
 .share-buttons #share-send {
   background: #ffd23f;
   color: #1c1030;

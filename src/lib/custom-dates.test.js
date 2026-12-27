@@ -1,7 +1,8 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { buildCalendar } from "./calendar.js";
-import { MAX_SONGS, newDate, clean, receive, removeDate, saveDate, savedDates, shareHash, toHoliday } from "./custom-dates.js";
+import { OPTIONS, TYPES } from "../events/options.js";
+import { MAX_MESSAGE, MAX_SONGS, newDate, clean, receive, removeDate, saveDate, savedDates, shareHash, toHoliday } from "./custom-dates.js";
 import { chooseHoliday, nextStart, readyHolidays } from "./holidays.js";
 
 const memory = new Map();
@@ -138,8 +139,34 @@ test("a change of the creator reaches who received the date, never the other way
   assert.deepEqual([receive(later).date.name, savedDates()[0].shared], ["el cumpleaños de Ana", false]);
 });
 
-test("links stay short, and the ones sent before with commas still work", () => {
-  const hash = shareHash(party({ songs: ["aaaaaaaaaaa", "f-f_fffffff"] }));
-  assert.match(hash, /musica=aaaaaaaaaaa\.f-f_fffffff/);
-  assert.deepEqual(receive(hash.replace("aaa.f", "aaa%2Cf")).date.songs, ["aaaaaaaaaaa", "f-f_fffffff"]);
+test("the links sent before still work", () => {
+  const first = "#conteo=mio-abcd&v=2&nombre=el+cumplea%C3%B1os+de+Ana&fecha=2027-01-20&tipo=cumple&fondo=playa&bola=globos&confeti=papelitos&regalo=coco&anual=1";
+  const expected = { ...party({ id: "mio-abcd", version: 2, yearly: true, scene: "playa", gift: "coco" }), shared: true };
+  assert.deepEqual(receive(first).date, expected);
+  memory.clear();
+  for (const separator of [".", "%2C"]) assert.deepEqual(receive(`${first}&v=3&musica=aaaaaaaaaaa${separator}f-f_fffffff`).date.songs, ["aaaaaaaaaaa", "f-f_fffffff"]);
+});
+
+test("nothing can be read in a link, and a cut one is not a date", () => {
+  const hash = shareHash(party({ message: "Te quiero mucho, ñaña 👨‍👩‍👧" }));
+  assert.match(hash, /^#c=[\w-]+$/);
+  for (const word of ["Ana", "cumple", "quiero", "2027"]) assert.ok(!hash.includes(word) && !Buffer.from(hash.slice(3), "base64url").toString("latin1").includes(word), word);
+  assert.equal(receive(hash.slice(0, -3)), null);
+  assert.equal(receive(hash.replace(/^(#c=.{12})./, (_, start) => `${start}${hash[15] === "A" ? "B" : "A"}`)), null);
+  assert.equal(receive("#c=%%%"), null);
+});
+
+test("the message travels in the link, in one line and not too long", () => {
+  const date = party({ message: `Te quiero mucho,\nñaña 👨‍👩‍👧\u202e` });
+  assert.equal(date.message, "Te quiero mucho, ñaña 👨‍👩‍👧");
+  assert.deepEqual(receive(shareHash(date)).date, { ...date, shared: true });
+  assert.equal(party({ message: "x".repeat(400) }).message.length, MAX_MESSAGE);
+  assert.ok(!/[\ud800-\udbff]$/.test(party({ message: `${"x".repeat(MAX_MESSAGE - 1)}🎂` }).message));
+  assert.equal(party().message, "");
+});
+
+test("every type uses pieces that exist", () => {
+  for (const { id, scene, ball, confetti, gift } of TYPES) {
+    for (const [kind, piece] of Object.entries({ scene, ball, confetti, gift })) assert.ok(OPTIONS[kind].some((option) => option.id === piece), `${id}: ${kind}`);
+  }
 });
