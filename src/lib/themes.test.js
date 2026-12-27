@@ -61,3 +61,31 @@ for (const id of ids) {
     if (theme.createEffects) assert.ok(theme.pixelated, "effects are only for pixelated themes");
   });
 }
+
+const { SCENES } = await import("../events/scenes.js");
+const { BALLS, CONFETTI, GIFTS } = await import("../events/pieces.js");
+const { OPTIONS, TYPES } = await import("../events/options.js");
+
+test("the pieces of the personal dates follow the contract", () => {
+  for (const [id, scene] of Object.entries(SCENES)) {
+    assert.match(scene.background, /^#[0-9a-f]{6}$/i, id);
+    assert.equal(scene.lights.length, 4);
+    for (const key of ["number", "numberShadow", "text", "outline", "accent"]) assert.ok(scene.colors[key], key);
+    for (const [w, h] of [[1920, 1080], [390, 844]]) scene.paintScene(fakeContext(), w, h);
+    for (let frame = 0; frame < (scene.flyer?.frames ?? 0); frame++) scene.flyer.paint(fakeContext(), frame);
+  }
+  for (const ball of Object.values(BALLS)) for (const time of [0, 7.3, 3600]) ball.paint(fakeContext(), time);
+  for (const { sprites, pile } of Object.values(CONFETTI)) {
+    assert.ok(sprites.length >= 3 && sprites.length <= 8 && pile.length >= 2);
+    sprites.forEach((sprite) => sprite.paint(fakeContext()));
+  }
+  for (const gift of Object.values(GIFTS)) gift.paint(fakeContext());
+});
+
+test("every option of the personal dates exists, and every type uses them", () => {
+  const own = { scene: SCENES, ball: BALLS, confetti: CONFETTI, gift: GIFTS };
+  for (const [kind, options] of Object.entries(OPTIONS)) {
+    for (const { id, from } of options) assert.ok(from ? ids.includes(from) || process.env.THEME : own[kind][id], `${kind} ${id}`);
+    for (const type of TYPES) assert.ok(options.some(({ id }) => id === type[kind]), `${type.id} ${kind}`);
+  }
+});

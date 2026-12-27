@@ -1,10 +1,23 @@
 import { asset } from "./asset.js";
+import { receive } from "./custom-dates.js";
 import { chooseHoliday, isOver, nextStart, requestedHoliday } from "./holidays.js";
 import { objectSize } from "./theme-stage.js";
 
 // Shared by every component: the page shows one holiday, decided when it loads. Choosing another
 // one loads the page again, so the previous art never stays in memory.
-const { search } = window.location;
+const { search: address, hash, pathname } = window.location;
+// A link with a date that somebody shared: it stays among the dates of this person.
+export const received = receive(hash);
+const searchFor = (id) => {
+  const params = new URLSearchParams(address);
+  params.set("fiesta", id);
+  return `?${params}`;
+};
+const search = received ? searchFor(received.date.id) : address;
+if (received?.saved) window.history.replaceState(null, "", pathname + search);
+window.addEventListener("hashchange", () => {
+  if (/[#&]conteo=/.test(window.location.hash)) window.location.reload();
+});
 const root = document.documentElement;
 
 export const holiday = chooseHoliday(new Date(), search);
@@ -15,6 +28,21 @@ export const classic = holiday.id === "navidad" && new URLSearchParams(search).h
 const themes = import.meta.glob(["../themes/*.js", "!../themes/_*.js"]);
 
 let fontLoaded = Promise.resolve();
+
+/** Brings the letters of a theme; settles when they can be drawn, or cannot be loaded. */
+export const loadFont = (font) => {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  // Lets the service worker keep it.
+  link.crossOrigin = "anonymous";
+  link.href = `https://fonts.googleapis.com/css2?family=${font.google}&display=swap`;
+  const loaded = new Promise((resolve) => {
+    link.onload = () => document.fonts.load(`24px ${font.family}`).then(resolve, resolve);
+    link.onerror = resolve;
+  });
+  document.head.append(link);
+  return loaded;
+};
 
 const applyTheme = (theme) => {
   const { colors, font } = theme;
@@ -31,16 +59,7 @@ const applyTheme = (theme) => {
   };
   Object.entries(properties).forEach(([name, value]) => root.style.setProperty(name, value));
 
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  // Lets the service worker keep it.
-  link.crossOrigin = "anonymous";
-  link.href = `https://fonts.googleapis.com/css2?family=${font.google}&display=swap`;
-  fontLoaded = new Promise((resolve) => {
-    link.onload = () => document.fonts.load(`24px ${font.family}`).then(resolve, resolve);
-    link.onerror = resolve;
-  });
-  document.head.append(link);
+  fontLoaded = loadFont(font);
 
   // The countdown goes under the object, and the lights come out of it.
   const measure = () => {
@@ -54,14 +73,16 @@ const applyTheme = (theme) => {
 
 const loadTheme = async () => {
   if (classic) return null;
-  const { default: theme } = await themes[`../themes/${holiday.id}.js`]();
+  const theme = holiday.custom
+    ? await (await import("../events/theme.js")).buildTheme(holiday.custom)
+    : (await themes[`../themes/${holiday.id}.js`]()).default;
   applyTheme(theme);
   return theme;
 };
 
 root.dataset.holiday = classic ? "navidad-clasica" : holiday.id;
 root.classList.toggle("themed", !classic);
-document.getElementById("tab-icon").href = asset(`assets/icons/${holiday.id}-192.png`);
+document.getElementById("tab-icon").href = asset(`assets/icons/${holiday.icon ?? holiday.id}-192.png`);
 document.title = `¿Cuánto falta para ${holiday.name}?`;
 
 /** The theme of the holiday on screen, or `null` for the classic Christmas. */

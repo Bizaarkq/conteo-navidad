@@ -8,13 +8,13 @@ export const dayKey = (date) =>
 
 const sentence = (holiday, days, arrived) => {
   const { name, emoji } = holiday;
-  const verb = name.startsWith("las ") ? "son" : "es";
+  const verb = /^(las|los) /i.test(name) ? "son" : "es";
   if (arrived) return `¡Hoy ${verb} ${name}! ${emoji}`;
   if (days === 0) return `¡Mañana ${verb} ${name}! ${emoji}`;
   return days === 1 ? `Falta 1 día para ${name} ${emoji}` : `Faltan ${days} días para ${name} ${emoji}`;
 };
 
-/** { "2026-12-27": { id, days, text } } for `length` days from `now`. */
+/** `id` names the icon. { "2026-12-27": { id, days, text } } for `length` days from `now`. */
 export const buildCalendar = (now, length) =>
   Object.fromEntries(
     Array.from({ length }, (_, i) => {
@@ -22,6 +22,6 @@ export const buildCalendar = (now, length) =>
       const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
       const holiday = chooseHoliday(day);
       const days = daysUntil(holiday, day);
-      return [dayKey(day), { id: holiday.id, days, text: sentence(holiday, days, day >= nextStart(holiday, day)) }];
+      return [dayKey(day), { id: holiday.icon ?? holiday.id, days, text: sentence(holiday, days, day >= nextStart(holiday, day)) }];
     }),
   );

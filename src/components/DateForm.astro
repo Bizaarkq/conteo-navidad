@@ -1,0 +1,249 @@
+---
+// Adds or changes a personal date: a type, a name and a day are enough, and the pieces can be swapped.
+import { OPTIONS, TYPES } from "../events/options.js";
+import { MAX_NAME } from "../lib/custom-dates.js";
+
+const PIECES = [
+  { kind: "scene", title: "Fondo" },
+  { kind: "ball", title: "Lo que cuelga" },
+  { kind: "confetti", title: "Confeti" },
+  { kind: "gift", title: "Sorpresa" },
+];
+---
+
+<div id="date-form" class="date-form" role="dialog" aria-modal="true" aria-labelledby="date-form-title" hidden>
+  <form novalidate>
+    <header>
+      <h2 id="date-form-title">Agrega tu festividad</h2>
+      <button id="date-close" class="date-close" type="button" aria-label="Cerrar">✕</button>
+    </header>
+    <div class="date-columns">
+      <div class="date-preview"><canvas id="date-preview" width="960" height="540" aria-hidden="true"></canvas></div>
+      <div class="date-fields">
+        <fieldset>
+          <legend>¿Qué celebras?</legend>
+          <div class="date-types">
+            {TYPES.map(({ id, label, emoji }) => (
+              <label><input type="radio" name="type" value={id} /><span>{emoji} {label}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <label class="date-line">
+          <span>Quedan pocos días para…</span>
+          <input name="name" type="text" maxlength={MAX_NAME} autocomplete="off" required />
+        </label>
+        <label class="date-line">
+          <span>Fecha</span>
+          <input name="date" type="date" min="1900-01-01" max="2199-12-31" required />
+        </label>
+        <label class="date-check"><input name="yearly" type="checkbox" /><span>Se repite cada año</span></label>
+        {PIECES.map(({ kind, title }) => (
+          <fieldset>
+            <legend>{title}</legend>
+            <div class:list={["date-options", { "date-scenes": kind === "scene" }]}>
+              {OPTIONS[kind].map(({ id, label }) => (
+                <label>
+                  <input type="radio" name={kind} value={id} />
+                  <span class="date-option"><canvas data-kind={kind} data-id={id} aria-hidden="true"></canvas><span>{label}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </div>
+    <footer>
+      <p id="date-error" role="alert"></p>
+      <button id="date-remove" class="date-remove" type="button" hidden>Eliminar</button>
+      <button class="date-save" type="submit">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<script>
+  import { loadFont } from "../lib/current-holiday.js";
+  import { clean, newDate, removeDate, saveDate, toHoliday, typeOf } from "../lib/custom-dates.js";
+  import { EDIT_DATE } from "../lib/events.js";
+  import { daysUntil, isOver, nextStart } from "../lib/holidays.js";
+
+  const KINDS = ["scene", "ball", "confetti", "gift"];
+  const dialog = document.getElementById("date-form")!;
+  const form = dialog.querySelector("form")!;
+  const error = document.getElementById("date-error")!;
+  const remove = document.getElementById("date-remove")!;
+  const preview = document.getElementById("date-preview") as HTMLCanvasElement;
+  const field = (name: string) => form.elements.namedItem(name) as any;
+  let date: any = null;
+  let opener: HTMLElement | null = null;
+
+  // ---- Drawings. Only loaded when the form is opened for the first time.
+  const pieces = new Map<string, Promise<any>>();
+  const pieceOf = (kind: string, id: string) => {
+    const key = `${kind}/${id}`;
+    if (!pieces.has(key)) pieces.set(key, import("../events/theme.js").then(({ loadPiece }) => loadPiece(kind, id)));
+    return pieces.get(key)!;
+  };
+  const contained = (ctx: CanvasRenderingContext2D, piece: any, x: number, y: number, width: number, height: number, time?: number) => {
+    const scale = Math.min(width / piece.width, height / piece.height);
+    ctx.save();
+    ctx.translate(x + (width - piece.width * scale) / 2, y + (height - piece.height * scale) / 2);
+    ctx.scale(scale, scale);
+    piece.paint(ctx, time);
+    ctx.restore();
+  };
+  const paintScene = (ctx: CanvasRenderingContext2D, scene: any, width: number) => {
+    ctx.save();
+    ctx.scale(width / 1280, width / 1280);
+    scene.paintScene(ctx, 1280, 720);
+    ctx.restore();
+  };
+  const paintOption = async (canvas: HTMLCanvasElement) => {
+    const { kind, id } = canvas.dataset as { kind: string; id: string };
+    const piece = await pieceOf(kind, id);
+    canvas.width = kind === "scene" ? 256 : 144;
+    canvas.height = 144;
+    const ctx = canvas.getContext("2d")!;
+    if (kind === "scene") paintScene(ctx, piece, 256);
+    else if (kind === "confetti") {
+      const spots = [[8, 10], [58, 2], [104, 16], [26, 60], [78, 52], [6, 102], [56, 100], [104, 88]];
+      spots.forEach(([x, y], i) => contained(ctx, piece.sprites[i % piece.sprites.length], x, y, 34, 34));
+    } else contained(ctx, piece, 6, 4, 132, 136, 0.4);
+  };
+  let painted = false;
+  const paintOptions = async () => {
+    if (painted) return;
+    painted = true;
+    // One by one, so the form answers while they appear.
+    for (const canvas of Array.from(form.querySelectorAll<HTMLCanvasElement>("canvas[data-kind]"))) {
+      await paintOption(canvas).catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+  };
+
+  const fonts = new Set<string>();
+  let turn = 0;
+  const paintPreview = async () => {
+    const mine = ++turn;
+    const [scene, ball, confetti, gift] = await Promise.all(KINDS.map((kind) => pieceOf(kind, date[kind])));
+    if (mine !== turn) return;
+    const { font, colors } = scene;
+    if (!fonts.has(font.google)) {
+      fonts.add(font.google);
+      loadFont(font).then(() => paintPreview());
+    }
+    const ctx = preview.getContext("2d")!;
+    const { width, height } = preview;
+    ctx.imageSmoothingEnabled = true;
+    paintScene(ctx, scene, width);
+    for (let i = 0; i < 26; i++) {
+      const sprite = confetti.sprites[i % confetti.sprites.length];
+      contained(ctx, sprite, (i * 379) % width, (i * 211) % (height * 0.8), sprite.width, sprite.height);
+    }
+    contained(ctx, ball, width / 2 - 130, 0, 260, 150, 0.4);
+    contained(ctx, gift, width / 2 - 32, height - 72, 64, 64);
+
+    const holiday = toHoliday({ ...date, name: date.name || typeOf(date.type).example, date: date.date || "2000-01-01" });
+    const days = date.date ? daysUntil(holiday, new Date()) : 28;
+    const write = (text: string, y: number, size: number, color: string, shadow = colors.outline) => {
+      ctx.font = `700 ${size * (font.scale ?? 1)}px ${font.family}, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = colors.outline;
+      ctx.lineWidth = size * 0.14;
+      ctx.strokeText(text, width / 2, y, width * 0.9);
+      ctx.fillStyle = shadow;
+      ctx.fillText(text, width / 2, y + size * 0.05, width * 0.9);
+      ctx.fillStyle = color;
+      ctx.fillText(text, width / 2, y, width * 0.9);
+    };
+    write("Quedan solo", 196, 38, colors.text);
+    write(`${days} ${days === 1 ? "día" : "días"}`, 312, 116, colors.number, colors.numberShadow);
+    write(`para ${holiday.name}`, 376, 38, colors.text);
+  };
+
+  // ---- The form
+  const show = () => {
+    for (const kind of ["type", ...KINDS]) field(kind).value = date[kind];
+    field("name").value = date.name;
+    field("name").placeholder = typeOf(date.type).example;
+    field("date").value = date.date;
+    field("yearly").checked = date.yearly;
+  };
+  const close = () => {
+    dialog.hidden = true;
+    opener?.focus();
+  };
+  const goTo = (id: string | null) => {
+    const params = new URLSearchParams(window.location.search);
+    for (const name of ["fiesta", "clasica", "tejer"]) params.delete(name);
+    if (id) params.set("fiesta", id);
+    window.location.assign(`${window.location.pathname}?${params}`);
+  };
+
+  window.addEventListener(EDIT_DATE, ((event: CustomEvent) => {
+    const existing = event.detail;
+    date = existing ? { ...existing } : newDate("cumple");
+    opener = document.activeElement as HTMLElement;
+    document.getElementById("date-form-title")!.textContent = existing ? "Cambia tu festividad" : "Agrega tu festividad";
+    remove.hidden = !existing;
+    remove.textContent = "Eliminar";
+    delete remove.dataset.sure;
+    error.textContent = "";
+    dialog.hidden = false;
+    dialog.scrollTop = 0;
+    show();
+    field("name").focus({ preventScroll: true });
+    paintPreview().then(paintOptions);
+  }) as EventListener);
+
+  form.addEventListener("input", (event) => {
+    const { name, value, checked } = event.target as HTMLInputElement;
+    error.textContent = "";
+    if (name === "type") {
+      // Another type brings its own pieces; what was written stays.
+      const { id, version, name: written, date: day } = date;
+      date = { ...newDate(value), id, version, name: written, date: day };
+      show();
+    } else date[name] = name === "yearly" ? checked : value;
+    paintPreview();
+  });
+
+  const reject = (message: string, name: string) => {
+    error.textContent = message;
+    field(name).focus();
+  };
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!date.name.trim()) return reject("Escribe qué vas a celebrar.", "name");
+    const ready = clean({ ...date, version: remove.hidden ? 1 : date.version + 1 });
+    if (!ready) return reject("Elige una fecha válida.", "date");
+    const holiday = toHoliday(ready);
+    const now = new Date();
+    if (isOver(holiday, nextStart(holiday, now), now)) return reject("Esa fecha ya pasó: elige otra o marca que se repite cada año.", "date");
+    if (!saveDate(ready)) {
+      error.textContent = "No se pudo guardar: este navegador no tiene espacio o ya tienes 40 fechas.";
+      return;
+    }
+    goTo(ready.id);
+  });
+  remove.addEventListener("click", () => {
+    if (!remove.dataset.sure) {
+      remove.dataset.sure = "1";
+      remove.textContent = "¿Seguro? Toca otra vez";
+      return;
+    }
+    removeDate(date.id);
+    goTo(null);
+  });
+  document.getElementById("date-close")!.addEventListener("click", close);
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+    if (event.key !== "Tab") return;
+    // The keyboard stays inside while it is open.
+    const stops = Array.from(form.querySelectorAll<HTMLElement>("button:not([hidden]), input"));
+    const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement !== edge) return;
+    event.preventDefault();
+    (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+  });
+</script>

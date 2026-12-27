@@ -63,7 +63,7 @@ const music = parseMusic(songsRaw);
   if (root) {
     type Source = { songs: string[]; playlists: string[] };
     const music: Record<string, Source> = JSON.parse(root.dataset.music ?? "{}");
-    const { songs, playlists } = music[holiday.id] ?? music.default ?? { songs: [], playlists: [] };
+    const { songs, playlists } = music[holiday.music ?? holiday.id] ?? music.default ?? { songs: [], playlists: [] };
     // A playlist is read live by YouTube, so songs added to it show up without a new deploy.
     const playlistMode = playlists.length > 0;
     const queue = createSongQueue(songs);
