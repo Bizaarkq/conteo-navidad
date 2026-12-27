@@ -30,6 +30,49 @@ const preview = new URL(asset(`assets/icons/${id}-preview.jpg`), Astro.site);
 		<link id="tab-icon" rel="icon" type="image/png" href={asset(`assets/icons/${id}-192.png`)} />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
+		<script is:inline>
+			// Browsers of televisions from before 2022 lack these.
+			if (!Element.prototype.replaceChildren) {
+				Element.prototype.replaceChildren = function () {
+					this.textContent = "";
+					this.append.apply(this, arguments);
+				};
+			}
+			if (window.Animation && !("finished" in Animation.prototype)) {
+				Object.defineProperty(Animation.prototype, "finished", {
+					get: function () {
+						var animation = this;
+						return new Promise(function (resolve) {
+							if (animation.playState === "finished") resolve(animation);
+							else animation.addEventListener("finish", function () { resolve(animation); });
+						});
+					},
+				});
+			}
+			if (!Array.prototype.at) {
+				Object.defineProperty(Array.prototype, "at", {
+					value: function (index) { return this[index < 0 ? this.length + index : index]; },
+				});
+			}
+			if (!CanvasRenderingContext2D.prototype.roundRect) {
+				CanvasRenderingContext2D.prototype.roundRect = function (x, y, width, height, radius) {
+					var r = Math.min(radius, width / 2, height / 2);
+					this.moveTo(x + r, y);
+					this.arcTo(x + width, y, x + width, y + height, r);
+					this.arcTo(x + width, y + height, x, y + height, r);
+					this.arcTo(x, y + height, x, y, r);
+					this.arcTo(x, y, x + width, y, r);
+					this.closePath();
+				};
+			}
+			if (!Object.fromEntries) {
+				Object.fromEntries = function (entries) {
+					var result = {};
+					Array.from(entries).forEach(function (entry) { result[entry[0]] = entry[1]; });
+					return result;
+				};
+			}
+		</script>
 	</head>
 	<body>
 		<Curtain />
