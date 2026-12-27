@@ -59,9 +59,9 @@ test("broken storage never breaks the page", () => {
 test("a shared date arrives equal and is saved", () => {
   const date = party({ name: "50% de amor & Ñandú #1", yearly: true, scene: "playa", gift: "coco" });
   const { date: received, saved } = receive(shareHash(date));
-  assert.deepEqual(received, date);
+  assert.deepEqual(received, { ...date, shared: true });
   assert.ok(saved);
-  assert.deepEqual(savedDates(), [date]);
+  assert.deepEqual(savedDates(), [received]);
 });
 
 test("an old link does not undo a later change", () => {
@@ -104,7 +104,7 @@ test("the daily notice counts them too, with an icon that exists", () => {
 test("a date keeps its own songs, and they travel in the link", () => {
   const date = party({ songs: ["aaaaaaaaaaa", "f-f_fffffff", "aaaaaaaaaaa", "<script>", null] });
   assert.deepEqual(date.songs, ["aaaaaaaaaaa", "f-f_fffffff"]);
-  assert.deepEqual(receive(shareHash(date)).date, date);
+  assert.deepEqual(receive(shareHash(date)).date, { ...date, shared: true });
   assert.deepEqual(toHoliday(date).songs, { songs: date.songs, playlists: [] });
   assert.equal(toHoliday(party()).songs, null);
   const many = party({ songs: Array.from({ length: 40 }, (_, i) => `song-${String(i).padStart(6, "0")}`) });
@@ -114,7 +114,26 @@ test("a date keeps its own songs, and they travel in the link", () => {
 test("a playlist takes the place of the songs", () => {
   const date = party({ songs: ["aaaaaaaaaaa"], playlist: "PLBSE21827cfA" });
   assert.deepEqual([date.songs, date.playlist], [[], "PLBSE21827cfA"]);
-  assert.deepEqual(receive(shareHash(date)).date, date);
+  assert.deepEqual(receive(shareHash(date)).date, { ...date, shared: true });
   assert.deepEqual(toHoliday(date).songs, { songs: [], playlists: ["PLBSE21827cfA"] });
   assert.equal(party({ playlist: "x&y" }).playlist, "");
+});
+
+test("only who created a date can change it", () => {
+  const link = shareHash(party({ id: "mio-abcd" }));
+  assert.equal(receive(link).date.shared, true);
+  assert.equal(savedDates()[0].shared, true);
+  // The link cannot say otherwise, and sharing it again does not give it away.
+  assert.equal(shareHash(savedDates()[0]), link);
+  assert.equal(receive(`${link}&shared=`).date.shared, true);
+});
+
+test("a change of the creator reaches who received the date, never the other way round", () => {
+  receive(shareHash(party({ id: "mio-abcd" })));
+  const later = shareHash(party({ id: "mio-abcd", name: "otro nombre", version: 2 }));
+  assert.equal(receive(later).date.name, "otro nombre");
+  assert.deepEqual(savedDates().map(({ name, shared }) => [name, shared]), [["otro nombre", true]]);
+  memory.clear();
+  saveDate(party({ id: "mio-abcd" }));
+  assert.deepEqual([receive(later).date.name, savedDates()[0].shared], ["el cumpleaños de Ana", false]);
 });
