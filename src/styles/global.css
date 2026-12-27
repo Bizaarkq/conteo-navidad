@@ -977,7 +977,7 @@ body.gallery-on .gallery {
   transform-origin: 50% 0;
 }
 
-body.music-playing .ornament-swing {
+body.party-on .ornament-swing {
   animation: ornament-sway 3.4s ease-in-out infinite;
 }
 
@@ -1001,8 +1001,33 @@ body.music-playing .ornament {
   transition: opacity 0.6s ease;
 }
 
-body.music-playing .party-lights {
+body.party-on .party-lights {
   opacity: 1;
+}
+
+/* The moment the holiday arrives */
+.arrival-flash {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--ornament-size) * 0.6);
+  z-index: 46;
+  width: 120vmax;
+  height: 120vmax;
+  margin: -60vmax 0 0 -60vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0, var(--gold) 14%, transparent 62%);
+  pointer-events: none;
+  animation: arrival-flash 1.3s ease-out forwards;
+}
+
+.arrival-flash[hidden] {
+  display: none;
+}
+
+@keyframes arrival-flash {
+  0% { opacity: 0; transform: scale(0.05); }
+  18% { opacity: 0.95; }
+  100% { opacity: 0; transform: scale(1); }
 }
 
 .party-lights-layer {
@@ -1757,7 +1782,7 @@ body.gallery-on .holiday-menu {
   .gift-glow,
   .gift-icon,
   .gift-sparkle,
-  body.music-playing .ornament-swing,
+  body.party-on .ornament-swing,
   .party-lights-layer {
     animation: none;
   }

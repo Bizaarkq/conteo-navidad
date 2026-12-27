@@ -36,11 +36,13 @@
   </div>
 </div>
 <div id="party-lights" class="party-lights" aria-hidden="true"></div>
+<div id="arrival-flash" class="arrival-flash" aria-hidden="true" hidden></div>
 
 <script>
   import { classic, themeReady } from "../lib/current-holiday.js";
   import { isCompact, onCompact, prepareCompact } from "../lib/device-mode.js";
-  import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
+  import { burst } from "../lib/burst.js";
+  import { GIFT_CLOSED, GIFT_OPENED, HOLIDAY_ARRIVED, MUSIC_STATE } from "../lib/events.js";
   import { visibleDots } from "../lib/ornament.js";
   import { createPartyLights } from "../lib/party-lights.js";
 
@@ -89,7 +91,7 @@
     frame = requestAnimationFrame(spin);
   };
 
-  // The lights are only on the page while the music plays.
+  // The lights are only on the page while the music plays or the holiday is here.
   const LIGHTS_FADE_MS = 600;
   const lights = document.getElementById("party-lights")!;
   let lightsTimer: number | undefined;
@@ -103,9 +105,14 @@
     return compactLights;
   };
 
-  const updateLights = (playing: boolean) => {
+  let playing = false;
+  let arrived = false;
+  let giftOpen = false;
+  const updateLights = () => {
     clearTimeout(lightsTimer);
-    if (!playing) {
+    const party = playing || arrived;
+    document.body.classList.toggle("party-on", party);
+    if (!party) {
       lightsTimer = window.setTimeout(() => lights.replaceChildren(), LIGHTS_FADE_MS);
     } else if (lights.childElementCount === 0) {
       lights.append(...getLights());
@@ -116,7 +123,7 @@
     cancelAnimationFrame(frame);
     clearTimeout(lightsTimer);
     lights.replaceChildren();
-    updateLights(document.body.classList.contains("music-playing"));
+    updateLights();
   });
   themeReady.then((theme: any) => {
     colours = theme?.lights ?? [];
@@ -125,23 +132,49 @@
 
   render();
   window.addEventListener(MUSIC_STATE, (event) => {
-    const { playing } = (event as CustomEvent<{ playing: boolean }>).detail;
-    updateLights(playing);
+    playing = (event as CustomEvent<{ playing: boolean }>).detail.playing;
+    updateLights();
+    updateSpin();
+  });
+
+  const updateSpin = () => {
     cancelAnimationFrame(frame);
     // In compact mode the ball only sways: turning its dots repaints it on every frame.
-    if (playing && hasBall && !reducedMotion && !isCompact()) {
+    if ((playing || arrived) && hasBall && !reducedMotion && !isCompact()) {
       last = performance.now();
       frame = requestAnimationFrame(spin);
     }
+  };
+
+  // The big moment: a flash comes out of what hangs from the top, and its lights stay on.
+  const flash = document.getElementById("arrival-flash")!;
+  flash.addEventListener("animationend", () => (flash.hidden = true));
+  const celebrate = (emojis?: string[]) => {
+    if (reducedMotion) return;
+    const size = parseFloat(getComputedStyle(lights).getPropertyValue("--ornament-size")) || window.innerHeight * 0.3;
+    flash.hidden = false;
+    burst(window.innerWidth / 2, size * 0.6, { emojis, count: isCompact() ? 10 : 22, spread: size * 0.7 });
+  };
+  window.addEventListener(HOLIDAY_ARRIVED, async (event) => {
+    const now = (event as CustomEvent<{ arrived: boolean }>).detail.arrived;
+    const theme: any = await themeReady;
+    if (now === arrived) return;
+    arrived = now;
+    if (hasBall) stage.hidden = !arrived && !giftOpen;
+    updateLights();
+    updateSpin();
+    if (arrived) celebrate(theme?.gift.burst);
   });
 
   // The gift throws the ball: it flies from the gift up to where it hangs behind the countdown.
   window.addEventListener(
     GIFT_OPENED,
     (event) => {
+      giftOpen = true;
       if (!hasBall) return;
+      const alreadyThere = !stage.hidden;
       stage.hidden = false;
-      if (reducedMotion || isCompact()) return;
+      if (alreadyThere || reducedMotion || isCompact()) return;
 
       const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
       const target = svg.getBoundingClientRect();
@@ -161,7 +194,9 @@
 
   // Closing the gift: the ball flies back into it and the stage is put away.
   window.addEventListener(GIFT_CLOSED, (event) => {
-    if (!hasBall) return;
+    giftOpen = false;
+    // On the day itself the ball stays.
+    if (!hasBall || arrived) return;
     if (reducedMotion || isCompact()) {
       stage.hidden = true;
       return;
