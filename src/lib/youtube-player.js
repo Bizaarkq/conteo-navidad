@@ -33,7 +33,8 @@ export const canPlayPlaylist = async (list) => {
           events: {
             onReady: ({ target }) => target.getPlaylist()?.length && resolve(true),
             onStateChange: ({ target }) => target.getPlaylist()?.length && resolve(true),
-            onError: () => resolve(false),
+            // The first song may be blocked while the rest of the list plays.
+            onError: ({ target }) => resolve(target.getPlaylist()?.length > 0),
           },
         });
       });
