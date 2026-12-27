@@ -1879,7 +1879,7 @@ body.gallery-on .holiday-menu {
   top: max(12px, env(safe-area-inset-top));
   left: 72px;
   z-index: 104;
-  max-width: calc(100vw - 96px);
+  max-width: calc(100vw - 180px);
   margin: 0;
   padding: 13px 18px;
   border-radius: 24px;
@@ -2219,6 +2219,135 @@ body.gallery-on .holiday-menu {
   .date-preview canvas {
     max-width: none;
   }
+}
+
+/* Sharing a personal date */
+.share-open {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 103;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--gold);
+  border-radius: 24px;
+  background: rgba(10, 5, 20, 0.86);
+  color: #fff;
+  font: bold 1.05rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.share-open[hidden] {
+  display: none;
+}
+
+.share-open:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* On phones the countdown needs the room: only the link sign, as the calendar button */
+@media (max-width: 600px) {
+  .share-open {
+    padding: 0;
+  }
+
+  .share-open-label {
+    display: none;
+  }
+}
+
+.share-date {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 200;
+  display: flex;
+  padding: 12px;
+  overflow-y: auto;
+  background: rgba(10, 5, 20, 0.86);
+  color: #fff;
+  font: 1.05rem/1.4 system-ui, sans-serif;
+  text-align: center;
+}
+
+.share-date[hidden],
+.share-code[hidden] {
+  display: none;
+}
+
+.share-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  padding: 18px;
+  border: 2px solid var(--gold);
+  border-radius: 20px;
+  background: #140c22;
+}
+
+.share-card h2 {
+  margin: 0 0 12px;
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+.share-card p {
+  margin: 12px 0 0;
+}
+
+.share-status:empty {
+  display: none;
+}
+
+.share-code {
+  display: block;
+  width: 100%;
+  max-width: min(420px, 58vh);
+  margin: 0 auto;
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+
+/* On a television it is read from the sofa */
+@media (min-width: 1200px) and (min-height: 900px) {
+  .share-card {
+    max-width: 800px;
+  }
+
+  .share-code {
+    max-width: 66vh;
+  }
+}
+
+.share-buttons {
+  margin-top: 10px;
+}
+
+.share-buttons button {
+  min-height: 48px;
+  margin: 6px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #3a2a55;
+  color: #fff;
+  font: bold 1rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.share-buttons #share-send {
+  background: #ffd23f;
+  color: #1c1030;
+}
+
+.share-buttons button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

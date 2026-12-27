@@ -36,7 +36,7 @@ export const clean = (raw) => {
   const pieces = PIECES.map((kind) => [kind, OPTIONS[kind].some(({ id }) => id === raw[kind]) ? raw[kind] : type[kind]]);
   const playlist = PLAYLIST_PATTERN.test(raw.playlist) ? raw.playlist : "";
   // A list, or the text of a link. The player plays a playlist or single songs, not both.
-  const songs = playlist ? [] : String(raw.songs ?? "").split(",").filter((song) => SONG_PATTERN.test(song));
+  const songs = playlist ? [] : String(raw.songs ?? "").split(/[.,]/).filter((song) => SONG_PATTERN.test(song));
   const version = Math.min(Math.max(1, Math.floor(raw.version) || 1), 9999);
   return {
     id: raw.id, version, type: type.id, name, date: raw.date, yearly: Boolean(raw.yearly), ...Object.fromEntries(pieces),
@@ -76,6 +76,8 @@ const FIELDS = { conteo: "id", v: "version", nombre: "name", fecha: "date", tipo
 
 export const shareHash = (date) => {
   const params = new URLSearchParams(Object.entries(FIELDS).map(([param, field]) => [param, String(date[field])]).filter(([, value]) => value));
+  // Dots are not escaped as commas are: a shorter link makes a code easier to read.
+  if (date.songs.length) params.set("musica", date.songs.join("."));
   if (date.yearly) params.set("anual", "1");
   return `#${params}`;
 };

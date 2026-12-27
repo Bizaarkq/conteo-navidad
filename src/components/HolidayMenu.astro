@@ -18,7 +18,7 @@ import InstallApp from "./InstallApp.astro";
 
 <script>
   import { classic, holiday, received } from "../lib/current-holiday.js";
-  import { removeDate, shareHash } from "../lib/custom-dates.js";
+  import { removeDate } from "../lib/custom-dates.js";
   import { EDIT_DATE, REHEARSAL } from "../lib/events.js";
   import { daysUntil, isOver, nextStart, readyHolidays } from "../lib/holidays.js";
 
@@ -49,19 +49,6 @@ import InstallApp from "./InstallApp.astro";
   };
   if (received) say(received.saved ? received.date.shared ? "Guardado en tus festividades 📅" : "Esta festividad es tuya: ya la tenías guardada 📅" : "Este navegador no pudo guardar la festividad.");
 
-  const share = async ({ name, emoji, custom }: any) => {
-    const url = window.location.origin + window.location.pathname + shareHash(custom);
-    if (navigator.share) {
-      // Closing the share sheet without choosing anybody is not an error.
-      return navigator.share({ title: name, text: `Cuenta regresiva para ${name} ${emoji}`, url }).catch(() => {});
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      say("Enlace copiado: pégalo en un mensaje 🔗");
-    } catch {
-      window.prompt("Copia este enlace para compartirlo:", url);
-    }
-  };
   const edit = (date: unknown) => {
     toggle(false);
     button.focus();
@@ -111,7 +98,6 @@ import InstallApp from "./InstallApp.astro";
         row.append(link);
         if (item.custom) {
           row.append(
-            action("🔗", `Compartir ${item.name}`, () => share(item)),
             // Only who created it can change it; who received it can take it off the list.
             item.custom.shared
               ? action("🗑️", `Quitar ${item.name}`, () => discard(item))
