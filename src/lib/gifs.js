@@ -1,10 +1,12 @@
 const AREA_PER_GIF = 60_000;
 const MIN_GIFS = 3;
 const MAX_GIFS = 5;
+const MAX_COMPACT_GIFS = 2;
 const PHONE_WIDTH = 768;
 
-/** How many gifs fit on screen at once for the given viewport. */
-export const computeMaxGifs = (width, height, available) => {
+/** How many gifs fit on screen at once for the given viewport; just a couple in compact mode. */
+export const computeMaxGifs = (width, height, available, compact = false) => {
+  if (compact) return Math.min(available, MAX_COMPACT_GIFS);
   const byArea = Math.floor((width * height) / AREA_PER_GIF);
   return Math.min(available, MAX_GIFS, Math.max(MIN_GIFS, byArea));
 };

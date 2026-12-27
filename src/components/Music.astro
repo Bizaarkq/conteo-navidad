@@ -157,9 +157,6 @@ const playlists = parsePlaylistIds(songsRaw);
     gift.addEventListener("click", () => {
       if (opening) return;
       opening = true;
-      // The first time, start loading YouTube right away while the gift opens; later, resume.
-      if (player) player.playVideo?.();
-      else createPlayer();
       gift.classList.add("opening");
       setTimeout(() => {
         const { x, y } = giftCentre();
@@ -170,6 +167,9 @@ const playlists = parsePlaylistIds(songsRaw);
         panel.hidden = false;
         document.body.classList.add("player-open");
         opening = false;
+        // YouTube is heavy: load it once the gift has opened, so both do not compete.
+        if (player) player.playVideo?.();
+        else createPlayer();
       }, GIFT_OPEN_MS);
     });
 

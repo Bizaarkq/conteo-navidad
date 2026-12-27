@@ -40,7 +40,14 @@ body {
 }
 
 body {
-  background: #1a0505 url('/src/assets/back.webp') center / cover no-repeat fixed;
+  background: #1a0505 url('/src/assets/back-wide.webp') center / cover no-repeat fixed;
+}
+
+/* Tall screens only show the middle of the picture: a crop keeps it sharp without the rest */
+@media (max-aspect-ratio: 2/3) {
+  body {
+    background-image: url('/src/assets/back-tall.webp');
+  }
 }
 
 body::-webkit-scrollbar {
@@ -987,37 +994,20 @@ body.music-playing .party-lights {
   position: absolute;
   left: 50%;
   top: calc(var(--ornament-size) * 0.6);
-  width: 260vmax;
-  height: 260vmax;
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(255, 50, 50, 0.55) 0.35vmax, transparent 1.1vmax) 0 0 / 26vmax 26vmax,
-    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0, rgba(255, 210, 80, 0.55) 0.3vmax, transparent 0.9vmax) 9vmax 13vmax / 33vmax 33vmax;
-  mix-blend-mode: screen;
+  /* The bitmaps are painted in lib/party-lights.js, which must know this size. */
+  width: 200vmax;
+  height: 200vmax;
   animation: lights-spin 16s linear infinite;
 }
 
 .party-lights-layer-b {
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(80, 220, 110, 0.5) 0.35vmax, transparent 1vmax) 4vmax 17vmax / 29vmax 29vmax,
-    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0.6) 0.25vmax, transparent 0.8vmax) 21vmax 6vmax / 37vmax 37vmax;
   animation-duration: 23s;
   animation-direction: reverse;
 }
 
 /* Soft beams coming out of the ball */
 .party-lights-beams {
-  background: repeating-conic-gradient(
-    from 0deg,
-    rgba(255, 255, 255, 0.07) 0deg 3deg,
-    transparent 3deg 24deg
-  );
-  -webkit-mask-image: radial-gradient(circle, #000 0 10%, transparent 45%);
-  mask-image: radial-gradient(circle, #000 0 10%, transparent 45%);
   animation-duration: 12s;
-}
-
-body:not(.music-playing) .party-lights-layer {
-  animation-play-state: paused;
 }
 
 @keyframes lights-spin {
@@ -1209,6 +1199,22 @@ body.player-open #main-container {
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* Compact mode (TVs and slow devices): no effects that repaint big areas on every frame */
+.compact body {
+  background-attachment: scroll;
+}
+
+.compact .santa-shadow,
+.compact .ornament,
+.compact body.music-playing .ornament,
+.compact .gift-icon {
+  filter: none;
+}
+
+.compact .dancing-gif:not(.hit) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

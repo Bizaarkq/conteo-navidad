@@ -6,3 +6,6 @@ export const GIFT_CLOSED = "gift-closed";
 
 /** Fired when the music starts or stops. detail: { playing: boolean } */
 export const MUSIC_STATE = "music-state";
+
+/** Fired when the device turns out to be slow and the page switches to compact mode. */
+export const RENDER_MODE = "render-mode";
