@@ -57,6 +57,7 @@ const music = parseMusic(songsRaw);
   import { createSongQueue } from "../lib/queue.js";
   import { createObject, paintGift, paintScene } from "../lib/theme-stage.js";
   import { pickRandom } from "../lib/youtube.js";
+  import { loadYouTube } from "../lib/youtube-player.js";
 
   const GIFT_OPEN_MS = 450;
   const root = document.getElementById("music-player");
@@ -89,7 +90,6 @@ const music = parseMusic(songsRaw);
     const artist = document.getElementById("yt-artist")!;
     let player: any = null;
     let failures = 0;
-    let apiReady: Promise<void> | null = null;
 
     // The player wears the background of the holiday and what hangs from it, painted once.
     const ROOM_FOR_OBJECT = 480;
@@ -118,16 +118,6 @@ const music = parseMusic(songsRaw);
       createObject(object, look, 1600, 900)(0.4);
       const size = 104 / Math.max(object.width, object.height);
       ctx.drawImage(object, width - object.width * size - 14, height - object.height * size - 12, object.width * size, object.height * size);
-    };
-
-    const loadApi = () => {
-      apiReady ??= new Promise((resolve) => {
-        (window as any).onYouTubeIframeAPIReady = () => resolve();
-        const script = document.createElement("script");
-        script.src = "https://www.youtube.com/iframe_api";
-        document.head.appendChild(script);
-      });
-      return apiReady;
     };
 
     const setPlaying = (playing: boolean) => {
@@ -159,8 +149,7 @@ const music = parseMusic(songsRaw);
     };
 
     const createPlayer = async () => {
-      await loadApi();
-      const YT = (window as any).YT;
+      const YT: any = await loadYouTube();
       const source = playlistMode
         ? { playerVars: { listType: "playlist", list: pickRandom(playlists, null) } }
         : { videoId: queue.next() };

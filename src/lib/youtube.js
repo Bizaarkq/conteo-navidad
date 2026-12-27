@@ -27,8 +27,13 @@ const idFromUrl = (line) => {
 
 const playlistFromUrl = (line) => {
   const url = toYouTubeUrl(line);
-  if (!url || url.pathname !== "/playlist") return null;
-  return url.searchParams.get("list");
+  if (!url) return null;
+  // YouTube Music also opens a playlist as /browse/VL<id>.
+  const browsed = url.pathname.match(/^\/browse\/VL([\w-]+)$/)?.[1];
+  if (browsed) return browsed;
+  // Next to a video, the link is of that song.
+  const isList = url.pathname === "/playlist" || (url.pathname === "/watch" && !url.searchParams.has("v"));
+  return isList ? url.searchParams.get("list") : null;
 };
 
 const contentLines = (raw) =>
