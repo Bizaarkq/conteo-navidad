@@ -50,6 +50,12 @@ for (const id of ids) {
         assert.ok(size >= 48 && visible >= 44 && visible < size, "the record can be pressed and is half hidden");
       }
     }
+    if (theme.thread) {
+      for (const [w, h] of [[1920, 1080], [390, 844]]) {
+        const { x, y, size } = theme.thread(w, h);
+        assert.ok(size >= 44 && x >= 0 && x + size <= w && y >= 0 && y + size <= h, "the thread can be pulled");
+      }
+    }
     if (theme.createEffects) assert.ok(theme.pixelated, "effects are only for pixelated themes");
   });
 }

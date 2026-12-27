@@ -1,4 +1,4 @@
-// The sound of the jump to the first version: a needle scratch and a deep boom, made on the spot.
+// The sounds of the easter eggs, made on the spot. They stay silent where there is no Web Audio.
 const SCRATCHES = [0, 0.16, 0.34, 0.46];
 const BOOM_AT = 0.85;
 
@@ -19,11 +19,33 @@ const fade = (audio, at, level, seconds) => {
   return gain;
 };
 
-/** Plays it once; stays silent where there is no Web Audio. */
-export const playTimeJump = () => {
+const openAudio = () => {
   const AudioContext = window.AudioContext ?? window.webkitAudioContext;
-  if (!AudioContext) return;
-  const audio = new AudioContext();
+  return AudioContext ? new AudioContext() : null;
+};
+
+/** Stitches letting go one after another, faster and higher, for `seconds`. */
+export const playUnravel = (seconds) => {
+  const audio = openAudio();
+  if (!audio) return;
+  const start = audio.currentTime + 0.02;
+  const stitches = 34;
+  for (let i = 0; i < stitches; i++) {
+    const at = start + seconds * (i / stitches) ** 0.6;
+    const pop = audio.createOscillator();
+    pop.type = "triangle";
+    pop.frequency.setValueAtTime(220 + i * 22, at);
+    pop.frequency.exponentialRampToValueAtTime(110 + i * 11, at + 0.06);
+    pop.connect(fade(audio, at, 0.22, 0.07));
+    pop.start(at);
+    pop.stop(at + 0.08);
+  }
+};
+
+/** The jump to the first version: a needle scratch and a deep boom. */
+export const playTimeJump = () => {
+  const audio = openAudio();
+  if (!audio) return;
   const start = audio.currentTime + 0.02;
 
   SCRATCHES.forEach((offset, i) => {

@@ -508,6 +508,11 @@ export default {
     pile: ["#fff8ea", "#f1e6d0", "#e2d5bc", "#fffdf6"],
   },
   flyer: { width: FLYER.cols * FLYER_CELL, height: FLYER.rows * FLYER_CELL, frames: 4, paint: paintFlyer },
+  /** The loose thread at the hem, in screen pixels. */
+  thread(width, height) {
+    const { size, rows, wide } = layoutOf(width, height);
+    return { x: (wide ? 92 : 2) * size, y: (rows - 13) * size, size: (wide ? 11 : 10) * size };
+  },
   /** Where the old record peeks out of the pocket, in screen pixels: its top left corner and its diameter. */
   secret(width, height) {
     const { size, pocket } = layoutOf(width, height);

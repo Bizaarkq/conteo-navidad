@@ -47,13 +47,15 @@ body {
   background: var(--theme-background, #1a0505);
 }
 
-[data-holiday='navidad-clasica'] body {
+[data-holiday='navidad-clasica'] body,
+.unravelling body {
   background: #1a0505 url('/src/assets/back-wide.webp') center / cover no-repeat fixed;
 }
 
 /* Tall screens only show the middle of the picture: a crop keeps it sharp without the rest */
 @media (max-aspect-ratio: 2/3) {
-  [data-holiday='navidad-clasica'] body {
+  [data-holiday='navidad-clasica'] body,
+  .unravelling body {
     background-image: url('/src/assets/back-tall.webp');
   }
 }
@@ -1475,6 +1477,79 @@ body.gallery-on .retro-disc {
 
 @keyframes time-jump-year {
   to { opacity: 1; }
+}
+
+/* Easter egg: the loose thread at the hem of the sweater */
+.loose-thread {
+  position: fixed;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  transform-origin: 50% 0;
+  animation: thread-dangle 7s ease-in-out infinite;
+}
+
+.loose-thread[hidden],
+body.gallery-on .loose-thread {
+  display: none;
+}
+
+.loose-thread svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.thread-wool {
+  stroke: #ffd45e;
+  stroke-width: 7;
+}
+
+.loose-thread:hover,
+.loose-thread:focus-visible {
+  animation-duration: 0.9s;
+}
+
+.loose-thread:focus-visible {
+  outline: 3px solid #fff;
+}
+
+@keyframes thread-dangle {
+  0%, 60%, 100% { transform: rotate(0); }
+  70% { transform: rotate(9deg); }
+  80% { transform: rotate(-7deg); }
+  90% { transform: rotate(4deg); }
+}
+
+.unravel-yarn {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.unravel-yarn[hidden] {
+  display: none;
+}
+
+/* What the sweater carried goes with it */
+#main-container,
+.holiday-object,
+.retro-disc {
+  transition: opacity 0.6s;
+}
+
+.unravelling #main-container,
+.unravelling .holiday-object,
+.unravelling .retro-disc,
+.unravelling .loose-thread,
+.unravelling .action-bar {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* The other holidays of the year */

@@ -7,7 +7,7 @@
 </div>
 
 <script>
-  import { holiday } from "../lib/current-holiday.js";
+  import { classic, holiday } from "../lib/current-holiday.js";
   import { REHEARSAL } from "../lib/events.js";
   import { daysUntil, nextStart, readyHolidays } from "../lib/holidays.js";
 
@@ -29,7 +29,7 @@
       ...sorted.map((item) => {
         const link = document.createElement("a");
         link.href = linkTo(item.id);
-        if (item.id === holiday.id) link.setAttribute("aria-current", "page");
+        if (item.id === holiday.id && !classic) link.setAttribute("aria-current", "page");
         const name = document.createElement("span");
         // "el Día de la Madre" reads better as "Día de la Madre" in a list.
         name.textContent = `${item.emoji} ${item.name.replace(/^(el|la|las) /, "")}`;
