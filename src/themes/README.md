@@ -33,6 +33,7 @@ export default {
     paint(ctx, frame) {},
   },
   createEffects() {},                           // optional, only for pixelated themes
+  secret(width, height) {},                     // optional: { x, y, size, visible } of the retro record, in px
 };
 ```
 

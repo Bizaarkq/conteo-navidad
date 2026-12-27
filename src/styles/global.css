@@ -47,13 +47,13 @@ body {
   background: var(--theme-background, #1a0505);
 }
 
-[data-holiday='navidad'] body {
+[data-holiday='navidad-clasica'] body {
   background: #1a0505 url('/src/assets/back-wide.webp') center / cover no-repeat fixed;
 }
 
 /* Tall screens only show the middle of the picture: a crop keeps it sharp without the rest */
 @media (max-aspect-ratio: 2/3) {
-  [data-holiday='navidad'] body {
+  [data-holiday='navidad-clasica'] body {
     background-image: url('/src/assets/back-tall.webp');
   }
 }
@@ -1341,6 +1341,140 @@ body.player-open #main-container {
   display: block;
   width: 100%;
   will-change: transform;
+}
+
+/* Easter egg: the record in the pocket. Only the part above the pocket can be seen or clicked. */
+.retro-disc {
+  position: fixed;
+  z-index: 2;
+  width: var(--disc-size);
+  height: var(--disc-visible);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--disc-size) var(--disc-size) 0 0;
+  background: none;
+  cursor: pointer;
+}
+
+.retro-disc[hidden],
+body.gallery-on .retro-disc {
+  display: none;
+}
+
+.retro-vinyl {
+  display: block;
+  width: var(--disc-size);
+  height: var(--disc-size);
+  transform: translateY(16%);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.retro-disc:hover .retro-vinyl,
+.retro-disc:focus-visible .retro-vinyl {
+  transform: translateY(0) rotate(24deg);
+}
+
+.retro-disc:focus-visible {
+  outline: 3px solid #fff;
+}
+
+.time-jump {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  animation: time-jump-dark 0.8s ease-out both;
+}
+
+.time-jump[hidden] {
+  display: none;
+}
+
+/* Centred with margins: old TV browsers have no `translate` property, and `transform` is animated. */
+.time-jump > * {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.time-jump-disc {
+  width: 100vmin;
+  height: 100vmin;
+  margin: -50vmin 0 0 -50vmin;
+  z-index: 1;
+  animation: time-jump-disc 0.9s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+.time-jump-disc svg {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  animation: time-jump-spin 0.7s linear infinite reverse;
+}
+
+.time-jump-rays {
+  width: 260vmax;
+  height: 260vmax;
+  margin: -130vmax 0 0 -130vmax;
+  background: repeating-conic-gradient(#c40000 0 10deg, #ffdb58 10deg 20deg);
+  opacity: 0;
+  animation: time-jump-rays 4s 0.85s linear forwards;
+}
+
+.time-jump-boom,
+.time-jump-year {
+  z-index: 2;
+  left: 0;
+  width: 100%;
+  line-height: 1;
+  white-space: nowrap;
+  color: #ffdb58;
+  font-family: 'Henny Penny', sans-serif;
+  text-align: center;
+  text-shadow: 4px 4px 0 #c40000, 0 0 0.3em #000;
+}
+
+.time-jump-boom {
+  margin-top: -0.5em;
+  font-size: min(24vw, 38vh);
+  animation: time-jump-boom 0.75s 0.85s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.time-jump-year {
+  top: 82%;
+  font-size: min(8vw, 9vh);
+  opacity: 0;
+  animation: time-jump-year 0.3s 1.35s ease-out forwards;
+}
+
+@keyframes time-jump-dark {
+  from { background: rgba(10, 0, 0, 0); }
+  to { background: rgba(10, 0, 0, 0.94); }
+}
+
+@keyframes time-jump-disc {
+  from { transform: translate(var(--from-x), var(--from-y)) scale(var(--from-scale)); }
+  to { transform: none; }
+}
+
+@keyframes time-jump-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes time-jump-rays {
+  from { opacity: 1; transform: rotate(0); }
+  to { opacity: 1; transform: rotate(-50deg); }
+}
+
+@keyframes time-jump-boom {
+  from { opacity: 0; transform: scale(0.1) rotate(-24deg); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: scale(1) rotate(-7deg); }
+}
+
+@keyframes time-jump-year {
+  to { opacity: 1; }
 }
 
 /* The other holidays of the year */

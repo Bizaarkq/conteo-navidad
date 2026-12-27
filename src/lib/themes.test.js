@@ -43,6 +43,13 @@ for (const id of ids) {
 
     for (let frame = 0; frame < theme.flyer.frames; frame++) theme.flyer.paint(fakeContext(), frame);
     assert.ok(theme.flyer.frames <= 8);
+    if (theme.secret) {
+      for (const [w, h] of [[1920, 1080], [390, 844]]) {
+        const { x, y, size, visible } = theme.secret(w, h);
+        assert.ok(x >= 0 && x + size <= w && y >= 0 && y + visible <= h, "the record is on screen");
+        assert.ok(size >= 48 && visible >= 44 && visible < size, "the record can be pressed and is half hidden");
+      }
+    }
     if (theme.createEffects) assert.ok(theme.pixelated, "effects are only for pixelated themes");
   });
 }

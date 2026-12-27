@@ -17,6 +17,7 @@
 
   const linkTo = (id: string) => {
     const params = new URLSearchParams(window.location.search);
+    params.delete("clasica");
     params.set("fiesta", id);
     return `?${params}`;
   };
