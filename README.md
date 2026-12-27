@@ -23,6 +23,15 @@ VIDEO_ID
 Blank lines and lines starting with `#` are ignored. When the file has no valid entries, the player is hidden.
 The YouTube player is only downloaded after the first click on the vinyl.
 
+## Render modes
+
+The page picks how much to draw when it loads:
+
+- **normal**: everything.
+- **compact**: for TVs and devices with 2 GB of memory or 2 cores or less. No disco lights, fewer snowflakes at 30 fps and only the lightest gifs, two at a time.
+
+If a device looks capable but stays under 22 fps for a few seconds, the page switches to compact mode by itself. Add `?mode=compact` or `?mode=normal` to the URL to force one.
+
 ## Tests
 
 ```sh

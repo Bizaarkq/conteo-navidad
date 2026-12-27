@@ -35,15 +35,13 @@
     </svg>
   </div>
 </div>
-<div class="party-lights" aria-hidden="true">
-  <span class="party-lights-layer"></span>
-  <span class="party-lights-layer party-lights-layer-b"></span>
-  <span class="party-lights-layer party-lights-beams"></span>
-</div>
+<div id="party-lights" class="party-lights" aria-hidden="true"></div>
 
 <script>
+  import { isCompact, onCompact } from "../lib/device-mode.js";
   import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { visibleDots } from "../lib/ornament.js";
+  import { createPartyLights } from "../lib/party-lights.js";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
   const DOT_COUNT = 11;
@@ -90,11 +88,33 @@
     frame = requestAnimationFrame(spin);
   };
 
+  // The lights only exist while the music plays, and never in compact mode.
+  const LIGHTS_FADE_MS = 600;
+  const lights = document.getElementById("party-lights")!;
+  let lightsTimer: number | undefined;
+
+  const updateLights = (playing: boolean) => {
+    clearTimeout(lightsTimer);
+    if (!playing) {
+      lightsTimer = window.setTimeout(() => lights.replaceChildren(), LIGHTS_FADE_MS);
+    } else if (!isCompact() && lights.childElementCount === 0) {
+      lights.append(...createPartyLights());
+    }
+  };
+
+  onCompact(() => {
+    cancelAnimationFrame(frame);
+    clearTimeout(lightsTimer);
+    lights.replaceChildren();
+  });
+
   render();
   window.addEventListener(MUSIC_STATE, (event) => {
     const { playing } = (event as CustomEvent<{ playing: boolean }>).detail;
+    updateLights(playing);
     cancelAnimationFrame(frame);
-    if (playing && !reducedMotion) {
+    // In compact mode the ball only sways: turning its dots repaints it on every frame.
+    if (playing && !reducedMotion && !isCompact()) {
       last = performance.now();
       frame = requestAnimationFrame(spin);
     }
@@ -105,7 +125,7 @@
     GIFT_OPENED,
     (event) => {
       stage.hidden = false;
-      if (reducedMotion) return;
+      if (reducedMotion || isCompact()) return;
 
       const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
       const target = svg.getBoundingClientRect();
@@ -125,7 +145,7 @@
 
   // Closing the gift: the ball flies back into it and the stage is put away.
   window.addEventListener(GIFT_CLOSED, (event) => {
-    if (reducedMotion) {
+    if (reducedMotion || isCompact()) {
       stage.hidden = true;
       return;
     }

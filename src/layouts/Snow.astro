@@ -1,6 +1,7 @@
 <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
 <script>
+  import { isCompact, onCompact } from "../lib/device-mode.js";
   import { ELF_FRAMES, ELF_PALETTE } from "../lib/elf-sprite.js";
   import { shouldCallHelpers } from "../lib/helpers.js";
   import { addSnow, createPile, settle, shovel, total } from "../lib/snowpile.js";
@@ -27,6 +28,12 @@
   const ELF_SPEED = 95;
   const ELF_SHOVEL_RADIUS = 4;
   const ELF_STEP_SECONDS = 0.14;
+
+  // Compact mode: fewer flakes, one canvas pixel per CSS pixel and half the frames.
+  const MAX_FLAKES = 220;
+  const MAX_COMPACT_FLAKES = 60;
+  // A little under 1/30 s, so a 60 Hz screen draws exactly every other frame.
+  const COMPACT_FRAME_MS = 30;
 
   type Elf = { x: number; y: number; landed: boolean };
 
@@ -117,14 +124,14 @@
   };
 
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = isCompact() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const target = Math.round(Math.min(220, Math.max(40, (width * height) / 9000)));
+    const target = Math.round(Math.min(isCompact() ? MAX_COMPACT_FLAKES : MAX_FLAKES, Math.max(40, (width * height) / 9000)));
     while (flakes.length < target) flakes.push(createFlake(true));
     flakes.length = target;
     resizePile();
@@ -148,10 +155,11 @@
     for (let i = heights.length - 1; i >= 0; i--) ctx.lineTo(i * COLUMN_WIDTH, groundAt(i));
     ctx.closePath();
     ctx.fillStyle = gradient;
-    ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
-    ctx.shadowBlur = 8;
+    // A plain outline instead of a blurred shadow, which is slow to paint on every frame.
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
+    ctx.lineWidth = 5;
+    ctx.stroke();
     ctx.fill();
-    ctx.shadowBlur = 0;
   };
 
   const surfaceAt = (column: number) => groundAt(column) - pile.heights[column];
@@ -232,6 +240,10 @@
   };
 
   const step = (time: number) => {
+    if (isCompact() && time - last < COMPACT_FRAME_MS) {
+      frame = requestAnimationFrame(step);
+      return;
+    }
     const dt = Math.min((time - last) / 1000, 0.05);
     last = time;
     wind += (targetWind - wind) * 0.03;
@@ -317,6 +329,11 @@
 
   resize();
   window.addEventListener("resize", () => {
+    resize();
+    if (reducedMotion) draw();
+  });
+
+  onCompact(() => {
     resize();
     if (reducedMotion) draw();
   });

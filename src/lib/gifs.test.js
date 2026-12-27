@@ -10,6 +10,12 @@ test("computeMaxGifs scales with the viewport and stays within bounds", () => {
   assert.equal(computeMaxGifs(1920, 1080, 3), 3); // never more than available
 });
 
+test("computeMaxGifs shows at most two gifs in compact mode", () => {
+  assert.equal(computeMaxGifs(1920, 1080, 10, true), 2);
+  assert.equal(computeMaxGifs(320, 480, 10, true), 2);
+  assert.equal(computeMaxGifs(1920, 1080, 1, true), 1);
+});
+
 const table = [
   { src: "common", weight: 10 },
   { src: "rare", weight: 1 },
