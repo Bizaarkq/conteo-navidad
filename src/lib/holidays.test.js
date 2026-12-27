@@ -50,3 +50,7 @@ test("daysUntil agrees with the countdown on screen", () => {
   assert.equal(daysUntil(find("ano-nuevo"), new Date(2026, 11, 31, 1)), 0);
   assert.equal(daysUntil(find("ano-nuevo"), new Date(2027, 0, 1, 12)), 0);
 });
+
+test("the gifs only dance at New Year and Christmas", () => {
+  assert.deepEqual(HOLIDAYS.filter(({ gifs }) => gifs).map(({ id }) => id), ["ano-nuevo", "navidad"]);
+});

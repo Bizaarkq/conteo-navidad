@@ -1,3 +1,4 @@
+import { blenderGift } from "./_gifts.js";
 // Día de la Madre: layered cut paper. Deep arches, a frame of big paper flowers, a turning
 // bouquet and the thrown sandal every mother keeps within reach.
 
@@ -541,6 +542,7 @@ const paintChancla = (ctx, frame) => {
 };
 
 export default {
+  gift: blenderGift,
   id: "dia-de-la-madre",
   background: "#5a1a50",
   pixelated: false,

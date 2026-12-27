@@ -1,3 +1,4 @@
+import { pinataGift } from "./_gifts.js";
 // Fiestas Agostinas: a folk-art fairground at night. A Ferris wheel, confetti and a kite.
 import { C, INK, TAU, bird, border, bunting, circle, compartment, dot, dots, flower, hill, house, leaf, poly, rect, rings, seeded, shape, stripes, stroke } from "./_folk-art.js";
 
@@ -287,6 +288,7 @@ const paintKite = (ctx, frame) => {
 };
 
 export default {
+  gift: pinataGift,
   id: "fiestas-agostinas",
   background: NIGHT,
   pixelated: false,

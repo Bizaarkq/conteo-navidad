@@ -1,3 +1,4 @@
+import { socksGift } from "./_gifts.js";
 // Día del Padre: a sixties comic book. A hero dad grills in a towel cape, a trophy turns.
 const INK = "#191210";
 const PAPER = "#fbefcf";
@@ -580,6 +581,7 @@ const paintRocket = (ctx, frame) => {
 };
 
 export default {
+  gift: socksGift,
   id: "dia-del-padre",
   background: "#17506e",
   pixelated: false,

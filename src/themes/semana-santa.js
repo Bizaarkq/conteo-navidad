@@ -1,3 +1,4 @@
+import { basketGift } from "./_gifts.js";
 // Semana Santa: a sawdust street carpet seen from above, a turning procession lantern,
 // falling petals and dyed sawdust, and a white dove.
 const TAU = Math.PI * 2;
@@ -715,6 +716,7 @@ const paintDove = (ctx, frame) => {
 };
 
 export default {
+  gift: basketGift,
   id: "semana-santa",
   background: FIELD,
   pixelated: false,

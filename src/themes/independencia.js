@@ -1,3 +1,4 @@
+import { drumGift } from "./_gifts.js";
 // Independencia: a folk-art day by the lake, in blue and white. A turning farolito, petals and a torogoz.
 import { C, INK, TAU, bird, border, bunting, circle, compartment, dot, dots, flower, hill, house, leaf, poly, rect, seeded, shape, stripes, stroke, sun } from "./_folk-art.js";
 
@@ -362,6 +363,7 @@ const paintTorogoz = (ctx, frame) => {
 };
 
 export default {
+  gift: drumGift,
   id: "independencia",
   background: SKY,
   pixelated: false,

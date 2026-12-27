@@ -37,14 +37,8 @@
     window.location.assign(`?${params}`);
   };
 
-  let pulled = false;
-  thread.addEventListener("click", () => {
-    if (pulled) return;
-    pulled = true;
-    if (reducedMotion) {
-      travel();
-      return;
-    }
+  /** Unravels the sweater, or knits it again when `backwards`; then calls `done`. */
+  const animate = (backwards: boolean, done: () => void) => {
     document.documentElement.classList.add("unravelling");
     yarn.removeAttribute("hidden");
     playUnravel(UNRAVEL_MS / 1000);
@@ -52,18 +46,36 @@
     const start = performance.now();
     const step = (time: number) => {
       const { innerWidth: width, innerHeight: height } = window;
-      const progress = Math.min(1, Math.max(0, (time - start) / UNRAVEL_MS));
+      const elapsed = Math.min(1, Math.max(0, (time - start) / UNRAVEL_MS));
+      const progress = backwards ? 1 - elapsed : elapsed;
       const { edge, end, ball: wool } = unravelAt(progress, width, height);
       sweater.style.clipPath = `inset(0 0 ${Math.max(0, height - edge)}px 0)`;
       const middle = (edge + wool.y) / 2;
       const path = `M${end} ${edge} C${end} ${middle} ${wool.x + wool.radius} ${middle} ${wool.x} ${wool.y - wool.radius * 0.8}`;
       lines.forEach((line) => line.setAttribute("d", path));
       ball.setAttribute("transform", `translate(${wool.x} ${wool.y}) rotate(${progress * 1080}) scale(${wool.radius / 50})`);
-      if (progress < 1) requestAnimationFrame(step);
-      else travel();
+      if (elapsed < 1) requestAnimationFrame(step);
+      else done();
     };
     requestAnimationFrame(step);
+  };
+
+  let pulled = false;
+  thread.addEventListener("click", () => {
+    if (pulled) return;
+    pulled = true;
+    if (reducedMotion) travel();
+    else animate(false, travel);
   });
+
+  // Coming back from the red Christmas: the sweater is knitted again over it.
+  const params = new URLSearchParams(window.location.search);
+  const knitting = params.has("tejer");
+  if (knitting) {
+    params.delete("tejer");
+    window.history.replaceState(null, "", `?${params}`);
+    if (!reducedMotion) document.documentElement.classList.add("unravelling");
+  }
 
   // The back button can bring this page back already unravelled.
   window.addEventListener("pageshow", (event) => {
@@ -79,5 +91,11 @@
     place();
     window.addEventListener("resize", place);
     thread.hidden = false;
+    if (!knitting || reducedMotion) return;
+    animate(true, () => {
+      document.documentElement.classList.remove("unravelling");
+      sweater.style.clipPath = "";
+      yarn.setAttribute("hidden", "");
+    });
   });
 </script>

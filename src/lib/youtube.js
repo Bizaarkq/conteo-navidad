@@ -61,6 +61,27 @@ export const parseSongIds = (raw) => {
   return [...new Set(ids)];
 };
 
+const SECTION_PATTERN = /^\[([a-z-]+)\]$/;
+
+/**
+ * Splits the songs list by holiday: { default: { songs, playlists }, "halloween": {...} }.
+ * What comes before the first [holiday] is the default, for holidays without music of their own.
+ */
+export const parseMusic = (raw) => {
+  const sections = { default: [] };
+  let current = "default";
+  for (const line of contentLines(raw)) {
+    const name = line.match(SECTION_PATTERN)?.[1];
+    if (name) current = name;
+    (sections[current] ??= []).push(...(name ? [] : [line]));
+  }
+  const parsed = Object.entries(sections).map(([id, lines]) => {
+    const text = lines.join("\n");
+    return [id, { songs: parseSongIds(text), playlists: parsePlaylistIds(text) }];
+  });
+  return Object.fromEntries(parsed.filter(([, { songs, playlists }]) => songs.length + playlists.length > 0));
+};
+
 /** Picks a random item, avoiding the previous one whenever another option exists. */
 export const pickRandom = (items, previous) => {
   if (items.length === 0) return null;

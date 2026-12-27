@@ -1,3 +1,4 @@
+import { chocolatesGift } from "./_gifts.js";
 // San Valentín: tender cartoon. A Salvadoran plaza at dusk, a puffy heart that turns and a chubby cupid.
 const INK = "#4a1440";
 const TAU = Math.PI * 2;
@@ -626,6 +627,7 @@ const paintCupid = (ctx, frame) => {
 };
 
 export default {
+  gift: chocolatesGift,
   id: "san-valentin",
   background: "#4b1a58",
   pixelated: false,

@@ -6,6 +6,8 @@
   </div>
 </div>
 
+<a id="back-to-sweater" class="back-to-sweater" href="?fiesta=navidad&tejer" hidden>Volver al presente 🧶</a>
+
 <script>
   import { classic, holiday } from "../lib/current-holiday.js";
   import { REHEARSAL } from "../lib/events.js";
@@ -18,9 +20,14 @@
   const linkTo = (id: string) => {
     const params = new URLSearchParams(window.location.search);
     params.delete("clasica");
+    params.delete("tejer");
     params.set("fiesta", id);
     return `?${params}`;
   };
+
+  const back = document.getElementById("back-to-sweater") as HTMLAnchorElement;
+  back.href = `${linkTo("navidad")}&tejer`;
+  back.hidden = !classic;
 
   const fill = () => {
     const now = new Date();

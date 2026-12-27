@@ -1,3 +1,4 @@
+import { cauldronGift } from "./_gifts.js";
 // Halloween: a hand-inked animated short. A crooked night in the Salvadoran countryside,
 // a carved pumpkin on a vine, falling bats and leaves, and a witch passing by.
 const TAU = Math.PI * 2;
@@ -620,6 +621,7 @@ const paintWitch = (ctx, frame) => {
 };
 
 export default {
+  gift: cauldronGift,
   id: "halloween",
   background: "#1b0c3a",
   pixelated: false,

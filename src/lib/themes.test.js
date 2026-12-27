@@ -43,6 +43,8 @@ for (const id of ids) {
 
     for (let frame = 0; frame < theme.flyer.frames; frame++) theme.flyer.paint(fakeContext(), frame);
     assert.ok(theme.flyer.frames <= 8);
+    assert.ok(theme.gift.label && theme.gift.burst.length >= 2 && theme.gift.width > 0 && theme.gift.height > 0);
+    theme.gift.paint(fakeContext());
     if (theme.secret) {
       for (const [w, h] of [[1920, 1080], [390, 844]]) {
         const { x, y, size, visible } = theme.secret(w, h);

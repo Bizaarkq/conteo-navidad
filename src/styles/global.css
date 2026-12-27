@@ -881,6 +881,11 @@ body.gallery-on .gallery {
   animation: gift-wiggle 4s ease-in-out infinite;
 }
 
+.gift-drawing {
+  display: block;
+  height: calc(var(--action-size) * 1.2);
+}
+
 .gift-sparkle {
   font-size: 1rem;
   animation: gift-sparkle 1.8s ease-in-out infinite;
@@ -1276,6 +1281,37 @@ body.player-open #main-container {
 .compact body.gallery-on .santa-sky,
 .compact body.gallery-on .ornament-stage {
   display: none;
+}
+
+/* On laptops the music player would cover the last line, so the text makes room for it */
+@media (max-height: 860px) and (min-aspect-ratio: 1/1) {
+  .themed body.player-open:not(.gallery-on) #countdown-container {
+    transform: scale(0.74);
+  }
+}
+
+/* From the red Christmas back to the sweater */
+.back-to-sweater {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 105;
+  padding: 0.8rem 1.1rem;
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--gold);
+  font: bold 1rem system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.back-to-sweater[hidden],
+body.gallery-on .back-to-sweater {
+  display: none;
+}
+
+.back-to-sweater:focus-visible {
+  outline: 3px solid #fff;
 }
 
 /* Holidays with their own theme: scene, effects and an object hanging from the top */

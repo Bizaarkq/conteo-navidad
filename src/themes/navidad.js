@@ -449,6 +449,31 @@ const paintFlyer = (ctx, frame) => {
   knit(ctx, grid, FLYER_CELL);
 };
 
+const GIFT = [
+  "...yyy...yyy...",
+  "..y..yy.yy..y..",
+  "..yy..yyy..yy..",
+  "...yyyyyyyyy...",
+  "rrrrrryyyrrrrrr",
+  "rwrwrwyyywrwrwr",
+  "rrrrrryyyrrrrrr",
+  ".mrrrryyyrrrrm.",
+  ".mrwrryyyrrwrm.",
+  ".mwwwryyyrwwwm.",
+  ".mrwrryyyrrwrm.",
+  ".mrrrryyyrrrrm.",
+  ".mrrwryyyrwrrm.",
+  ".mrwwwyyywwwrm.",
+  ".mrrwryyyrwrrm.",
+  ".mmmmmyyymmmmm.",
+];
+const paintGift = (ctx) => {
+  const grid = createGrid(17, 18);
+  grid.sprite(GIFT, 1, 1);
+  outlined(grid, "k");
+  knit(ctx, grid, 6);
+};
+
 const crochet = (size) => ({
   width: size,
   height: size,
@@ -491,6 +516,7 @@ const pompom = (size, color) => ({
 });
 
 export default {
+  gift: { label: "el regalo tejido", burst: ["🎁", "🧶", "❄️", "🎄"], width: 102, height: 108, paint: paintGift },
   id: "navidad",
   background: "#14513f",
   pixelated: false,
