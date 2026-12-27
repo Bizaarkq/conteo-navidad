@@ -1,0 +1,74 @@
+<div id="holiday-stage" class="holiday-stage" aria-hidden="true" hidden>
+  <canvas id="holiday-scene"></canvas>
+  <canvas id="holiday-effects"></canvas>
+  <canvas id="holiday-object" class="holiday-object"></canvas>
+</div>
+
+<script>
+  import { holidayStart, themeReady } from "../lib/current-holiday.js";
+  import { isCompact, isSceneCovered, onCompact } from "../lib/device-mode.js";
+  import { HOLIDAY_ARRIVED } from "../lib/events.js";
+  import { frameSeconds } from "../lib/render-mode.js";
+  import { createObject, fitEffects, paintScene } from "../lib/theme-stage.js";
+
+  const EFFECTS_FRAME_MS = 30;
+  const canvas = (id: string) => document.getElementById(id) as HTMLCanvasElement;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Listened to from the start: the countdown may be ready before the theme.
+  let arrived = false;
+  let celebrate = () => {};
+  window.addEventListener(HOLIDAY_ARRIVED, (event) => {
+    arrived = (event as CustomEvent<{ arrived: boolean }>).detail.arrived;
+    if (arrived) celebrate();
+  });
+
+  themeReady.then((theme: any) => {
+    if (!theme) return;
+    document.getElementById("holiday-stage")!.hidden = false;
+    const effects = reducedMotion ? null : theme.createEffects?.();
+    let paintObject = (_time: number) => {};
+    let area: { ctx: CanvasRenderingContext2D; width: number; height: number };
+
+    const layout = () => {
+      const { innerWidth: width, innerHeight: height } = window;
+      const density = isCompact() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      paintScene(canvas("holiday-scene"), theme, width, height, density);
+      paintObject = createObject(canvas("holiday-object"), theme, width, height, density);
+      paintObject(performance.now() / 1000);
+      if (effects) area = fitEffects(canvas("holiday-effects"), theme, width, height);
+    };
+    layout();
+    onCompact(layout);
+    let resizeTimer: number | undefined;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(layout, 150);
+    });
+    if (reducedMotion) return;
+
+    celebrate = () => effects?.celebrate?.(String(holidayStart.getFullYear()), area.width, area.height);
+    if (arrived) celebrate();
+
+    const objectFrameMs = 1000 / theme.object.fps - 4;
+    let lastObject = 0;
+    let lastEffects = performance.now();
+    const step = (time: number) => {
+      requestAnimationFrame(step);
+      if (isSceneCovered()) {
+        lastEffects = time;
+        return;
+      }
+      if (time - lastObject >= objectFrameMs) {
+        lastObject = time;
+        paintObject(time / 1000);
+      }
+      if (effects && time - lastEffects >= EFFECTS_FRAME_MS) {
+        const celebrating = arrived || document.body.classList.contains("music-playing");
+        effects.step(area.ctx, frameSeconds(time, lastEffects), { width: area.width, height: area.height, celebrating });
+        lastEffects = time;
+      }
+    };
+    requestAnimationFrame(step);
+  });
+</script>

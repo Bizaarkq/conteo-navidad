@@ -9,12 +9,18 @@ test("getCountdown keeps the previous calculation before Christmas", () => {
     hours: 11,
     minutes: 29,
     seconds: 45,
-    isChristmas: false,
+    arrived: false,
   });
 });
 
 test("getCountdown keeps the previous behavior once Christmas has started", () => {
-  const zero = { days: 0, hours: 0, minutes: 0, seconds: 0, isChristmas: true };
+  const zero = { days: 0, hours: 0, minutes: 0, seconds: 0, arrived: true };
   assert.deepEqual(getCountdown(new Date(2026, 11, 25, 0, 0, 0)), zero);
   assert.deepEqual(getCountdown(new Date(2026, 11, 25, 18, 0, 0)), zero);
+});
+
+test("getCountdown counts to any date, across years", () => {
+  const left = getCountdown(new Date(2026, 11, 27, 23, 59, 50), new Date(2027, 0, 1));
+  assert.deepEqual(left, { days: 4, hours: 0, minutes: 0, seconds: 10, arrived: false });
+  assert.equal(getCountdown(new Date(2027, 0, 1), new Date(2027, 0, 1)).arrived, true);
 });

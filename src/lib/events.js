@@ -9,3 +9,9 @@ export const MUSIC_STATE = "music-state";
 
 /** Fired when the device turns out to be slow and the page switches to compact mode. */
 export const RENDER_MODE = "render-mode";
+
+/** Fired to rehearse the arrival of the holiday: a short countdown and its celebration. */
+export const REHEARSAL = "rehearsal";
+
+/** Fired when the holiday arrives, for real or in a rehearsal, and when a rehearsal ends. detail: { arrived: boolean } */
+export const HOLIDAY_ARRIVED = "holiday-arrived";

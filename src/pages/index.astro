@@ -4,6 +4,8 @@ import "/src/styles/global.css";
 import { Countdown } from "/src/components/Countdown";
 import Layout from "../layouts/Layout.astro";
 import Snow from "../layouts/Snow.astro";
+import HolidayStage from "../components/HolidayStage.astro";
+import HolidayMenu from "../components/HolidayMenu.astro";
 import SantaShadow from "../components/SantaShadow.astro";
 import DancingGif from "../components/DancingGif.astro";
 import ChristmasBall from "../components/ChristmasBall.astro";
@@ -11,13 +13,15 @@ import Music from "../components/Music.astro";
 ---
 
 <Layout>
+  <HolidayStage />
   <Snow />
   <SantaShadow />
   <ChristmasBall />
   <DancingGif />
   <main id="main-container">
-    <Countdown client:load />
+    <Countdown client:only="react" />
   </main>
+  <HolidayMenu />
   <nav class="action-bar" aria-label="Acciones">
     <Music />
   </nav>

@@ -3,13 +3,12 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** Time left until December 25th (00:00 local time) of the given date's year. */
-export const getCountdown = (now = new Date()) => {
-  const christmas = new Date(now.getFullYear(), 11, 25, 0, 0, 0);
-  const difference = christmas - now;
+/** Time left until `target`, by default December 25th (00:00 local time) of the given date's year. */
+export const getCountdown = (now = new Date(), target = new Date(now.getFullYear(), 11, 25)) => {
+  const difference = target - now;
 
   if (difference <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, isChristmas: true };
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, arrived: true };
   }
 
   return {
@@ -17,6 +16,6 @@ export const getCountdown = (now = new Date()) => {
     hours: Math.floor((difference % DAY) / HOUR),
     minutes: Math.floor((difference % HOUR) / MINUTE),
     seconds: Math.floor((difference % MINUTE) / SECOND),
-    isChristmas: false,
+    arrived: false,
   };
 };

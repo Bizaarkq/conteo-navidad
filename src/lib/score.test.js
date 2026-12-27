@@ -21,6 +21,8 @@ test("buildScoreShareText brags about the score", () => {
   const text = buildScoreShareText(1240);
   assert.match(text, /1\.240/);
   assert.match(text, /nieve/i);
+  assert.match(text, /esperas Navidad\?/);
+  assert.match(buildScoreShareText(10, "Año Nuevo"), /esperas Año Nuevo\?/);
 });
 
 test("a round keeps going during its 30 seconds", () => {

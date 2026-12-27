@@ -24,3 +24,5 @@ Delivery: Año Nuevo is published first (authorized, before Dec 31); the other t
 
 ## Log
 - L1 (2026-12-27): user requests quoted in S1, S2, S3, S6 and S7. The user approved the Año Nuevo pixel art sample.
+- 2026-12-27: T2 integrated inline: calendar with Easter (`src/lib/holidays.js`), automatic move to the next holiday, menu, rehearsal button, themed particles, lights and flyer. Checked in Chrome: countdown, arrival, party, gallery, phone compact, Christmas unchanged; no page errors. Not checked on the LG TV.
+- 2026-12-27: T3-T8 drawn by six parallel workers; contract test passes for each. They stay out of the release (`ready: false`) until the user sees them.

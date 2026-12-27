@@ -1,30 +1,65 @@
 import { useState, useEffect } from "react";
 import { getCountdown } from "../lib/countdown.js";
+import { holiday, holidayStart } from "../lib/current-holiday.js";
+import { HOLIDAY_ARRIVED, REHEARSAL } from "../lib/events.js";
+
+const REHEARSAL_COUNT_MS = 5000;
+const REHEARSAL_PARTY_MS = 15000;
 
 const pad = (value) => String(value).padStart(2, "0");
 const unit = (value, singular, plural) => (value === 1 ? singular : plural);
 
 export const Countdown = () => {
-    const [countdown, setCountdown] = useState(getCountdown());
+    const [now, setNow] = useState(() => new Date());
+    const [rehearsal, setRehearsal] = useState(null);
 
     useEffect(() => {
-        const timer = setInterval(() => {
-            setCountdown(getCountdown());
-        }, 1000);
-
-        return () => clearInterval(timer);
+        const timer = setInterval(() => setNow(new Date()), 1000);
+        const rehearse = () => {
+            const start = new Date();
+            setNow(start);
+            setRehearsal(new Date(start.getTime() + REHEARSAL_COUNT_MS));
+        };
+        window.addEventListener(REHEARSAL, rehearse);
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener(REHEARSAL, rehearse);
+        };
     }, []);
 
-    if (countdown.isChristmas) {
+    const rehearsing = rehearsal && now - rehearsal < REHEARSAL_PARTY_MS;
+    const countdown = getCountdown(now, rehearsing ? rehearsal : holidayStart);
+
+    useEffect(() => {
+        window.dispatchEvent(new CustomEvent(HOLIDAY_ARRIVED, { detail: { arrived: countdown.arrived } }));
+    }, [countdown.arrived]);
+
+    if (countdown.arrived) {
+        const [small, big] = holiday.cheer(holidayStart.getFullYear());
         return (
             <div id="countdown-container">
-                <div className="phrase phrase-top">¡Feliz</div>
-                <div className="hero-number">Navidad!</div>
+                <div className="phrase phrase-top">{small}</div>
+                <div className="hero-number">{big}</div>
             </div>
         );
     }
 
-    // On Christmas Eve there are no days left, so hours take the spotlight.
+    if (rehearsing) {
+        // Rounded up so it reads 5, 4, 3, 2, 1.
+        const seconds = Math.ceil((rehearsal - now) / 1000);
+        return (
+            <div id="countdown-container">
+                <div className="phrase phrase-top">Quedan solo</div>
+                <div className="hero-count">
+                    <span className="hero-number">{seconds}</span>
+                    <span className="hero-label">{unit(seconds, "segundo", "segundos")}</span>
+                </div>
+                <div className="phrase phrase-bottom">para {holiday.name}</div>
+            </div>
+        );
+    }
+
+    // On the last day there are no days left, so hours take the spotlight.
     const showDays = countdown.days > 0;
     const hero = showDays
         ? { value: countdown.days, label: unit(countdown.days, "día", "días") }
@@ -51,7 +86,7 @@ export const Countdown = () => {
                     </span>
                 ))}
             </div>
-            <div className="phrase phrase-bottom">para Navidad</div>
+            <div className="phrase phrase-bottom">para {holiday.name}</div>
         </div>
     );
 };

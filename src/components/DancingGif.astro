@@ -14,6 +14,7 @@
 </button>
 
 <script>
+  import { holiday } from "../lib/current-holiday.js";
   import strips from "../data/strips.json";
   import { asset } from "../lib/asset.js";
   import { isCompact, onCompact, prepareCompact } from "../lib/device-mode.js";
@@ -311,13 +312,13 @@
   };
 
   result.addEventListener("click", async () => {
-    const text = buildScoreShareText(finalScore);
+    const text = buildScoreShareText(finalScore, holiday.name);
     const url = window.location.href.split("#")[0];
     clearTimeout(resultTimer);
     resultTimer = window.setTimeout(() => (result.hidden = true), RESULT_VISIBLE_MS);
     if (navigator.share) {
       try {
-        await navigator.share({ title: "¿Cuánto falta para Navidad?", text, url });
+        await navigator.share({ title: document.title, text, url });
       } catch (error) {
         if ((error as Error).name !== "AbortError") resultHint.textContent = "No se pudo compartir 😢";
       }
