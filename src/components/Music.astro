@@ -65,10 +65,22 @@ const music = parseMusic(songsRaw);
   if (root) {
     type Source = { songs: string[]; playlists: string[] };
     const music: Record<string, Source> = JSON.parse(root.dataset.music ?? "{}");
-    const { songs, playlists } = holiday.songs ?? music[holiday.music ?? holiday.id] ?? music.default ?? { songs: [], playlists: [] };
+    const siteMusic = music[holiday.music ?? holiday.id] ?? music.default ?? { songs: [], playlists: [] };
+    // The music each person chose; if none of it can play, the music of the site takes its place.
+    let usingOwn = Boolean(holiday.songs);
+    let { songs, playlists } = (holiday.songs ?? siteMusic) as Source;
     // A playlist is read live by YouTube, so songs added to it show up without a new deploy.
-    const playlistMode = playlists.length > 0;
-    const queue = createSongQueue(songs);
+    let playlistMode = playlists.length > 0;
+    let queue = createSongQueue(songs);
+    const useSiteMusic = () => {
+      usingOwn = false;
+      failures = 0;
+      ({ songs, playlists } = siteMusic);
+      playlistMode = playlists.length > 0;
+      queue = createSongQueue(songs);
+      player.destroy();
+      return createPlayer();
+    };
 
     const gift = document.getElementById("gift-button")!;
     let confetti = ["🎉", "🎊", "✨", "⭐"];
@@ -178,6 +190,7 @@ const music = parseMusic(songsRaw);
           onError: () => {
             failures += 1;
             if (failures < songCount()) nextSong();
+            else if (usingOwn) useSiteMusic();
             else {
               setPlaying(false);
               title.textContent = "YouTube no deja reproducir esta música aquí";

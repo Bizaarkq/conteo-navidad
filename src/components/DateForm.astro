@@ -249,15 +249,15 @@ const PIECES = [
     songButton.disabled = false;
     // The form was closed or opened again meanwhile.
     if (target.id !== date.id) return false;
-    if (playable === false) return refuse("YouTube no deja abrir esa playlist aquí. Revisa que sea pública o no listada, y que tenga canciones.");
-    if (item.song && (status === 401 || status === 403)) return refuse("Esa música es privada o su dueño no deja usarla fuera de YouTube. Prueba con otra versión.");
-    if (item.song && status >= 400 && status < 500) return refuse("YouTube no encuentra esa canción. Revisa que el enlace esté completo.");
+    // YouTube is not always right about what is private: what exists always gets in, with a warning.
+    const blocked = playable === false || (item.song && (status === 401 || status === 403));
+    if (item.song && !blocked && status >= 400 && status < 500) return refuse("YouTube no encuentra esa canción. Revisa que el enlace esté completo.");
     if (item.playlist) date.playlist = item.playlist;
     else date.songs = [...date.songs, item.song];
     songField.value = "";
-    songHint.textContent = playable === null
-      ? "Playlist agregada, pero YouTube no respondió: prueba que suene."
-      : item.playlist ? "Playlist agregada ✅" : "Canción agregada ✅ Puedes buscar otra.";
+    if (blocked) songHint.textContent = "Agregada, pero YouTube avisa que quizás no deje usarla aquí. Si no suena, pondremos la música del sitio.";
+    else if (playable === null) songHint.textContent = "Playlist agregada, pero YouTube no respondió: prueba que suene.";
+    else songHint.textContent = item.playlist ? "Playlist agregada ✅" : "Canción agregada ✅ Puedes buscar otra.";
     nameButton();
     showSongs();
     return true;
