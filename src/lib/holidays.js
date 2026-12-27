@@ -24,13 +24,13 @@ const palmSunday = (year) => {
  * `gifs`: the dancing gifs and their shooting gallery come to the party. */
 export const HOLIDAYS = [
   { id: "ano-nuevo", name: "Año Nuevo", emoji: "🎆", start: on(1, 1), days: 1, ready: true, gifs: true, cheer: (year) => ["¡Feliz Año Nuevo!", String(year)] },
-  { id: "san-valentin", name: "San Valentín", emoji: "💘", start: on(2, 14), days: 1, ready: false, cheer: () => ["¡Feliz San", "Valentín!"] },
-  { id: "semana-santa", name: "Semana Santa", emoji: "🕊️", start: palmSunday, days: 8, ready: false, cheer: () => ["Ya es Semana", "Santa"] },
-  { id: "dia-de-la-madre", name: "el Día de la Madre", emoji: "💐", start: on(5, 10), days: 1, ready: false, cheer: () => ["¡Feliz día,", "mamá!"] },
-  { id: "dia-del-padre", name: "el Día del Padre", emoji: "🏆", start: on(6, 17), days: 1, ready: false, cheer: () => ["¡Feliz día,", "papá!"] },
-  { id: "fiestas-agostinas", name: "las Fiestas Agostinas", emoji: "🎡", start: on(8, 6), days: 1, ready: false, cheer: () => ["¡Felices fiestas", "agostinas!"] },
-  { id: "independencia", name: "la Independencia", emoji: "🏮", start: on(9, 15), days: 1, ready: false, cheer: () => ["¡Viva la", "patria!"] },
-  { id: "halloween", name: "Halloween", emoji: "🎃", start: on(10, 31), days: 1, ready: false, cheer: () => ["¡Feliz", "Halloween!"] },
+  { id: "san-valentin", name: "San Valentín", emoji: "💘", start: on(2, 14), days: 1, ready: true, cheer: () => ["¡Feliz San", "Valentín!"] },
+  { id: "semana-santa", name: "Semana Santa", emoji: "🕊️", start: palmSunday, days: 8, ready: true, cheer: () => ["Ya es Semana", "Santa"] },
+  { id: "dia-de-la-madre", name: "el Día de la Madre", emoji: "💐", start: on(5, 10), days: 1, ready: true, cheer: () => ["¡Feliz día,", "mamá!"] },
+  { id: "dia-del-padre", name: "el Día del Padre", emoji: "🏆", start: on(6, 17), days: 1, ready: true, cheer: () => ["¡Feliz día,", "papá!"] },
+  { id: "fiestas-agostinas", name: "las Fiestas Agostinas", emoji: "🎡", start: on(8, 6), days: 1, ready: true, cheer: () => ["¡Felices fiestas", "agostinas!"] },
+  { id: "independencia", name: "la Independencia", emoji: "🏮", start: on(9, 15), days: 1, ready: true, cheer: () => ["¡Viva la", "patria!"] },
+  { id: "halloween", name: "Halloween", emoji: "🎃", start: on(10, 31), days: 1, ready: true, cheer: () => ["¡Feliz", "Halloween!"] },
   { id: "navidad", name: "Navidad", emoji: "🎄", start: on(12, 25), days: 1, ready: true, gifs: true, cheer: () => ["¡Feliz", "Navidad!"] },
 ];
 
