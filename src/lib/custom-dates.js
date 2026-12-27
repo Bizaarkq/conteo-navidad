@@ -17,7 +17,7 @@ const newId = () => `mio-${Date.now().toString(36)}${Math.random().toString(36).
 /** A date to be filled in, with the pieces of its type. */
 export const newDate = (type) => {
   const { id, scene, ball, confetti, gift, yearly = false } = typeOf(type);
-  return { id: newId(), version: 1, type: id, name: "", date: "", yearly, scene, ball, confetti, gift, songs: [], playlist: "" };
+  return { id: newId(), version: 1, type: id, name: "", date: "", yearly, scene, ball, confetti, gift, songs: [], playlist: "", shared: false };
 };
 
 const isRealDay = (text) => {
@@ -41,6 +41,8 @@ export const clean = (raw) => {
   return {
     id: raw.id, version, type: type.id, name, date: raw.date, yearly: Boolean(raw.yearly), ...Object.fromEntries(pieces),
     songs: [...new Set(songs)].slice(0, MAX_SONGS), playlist,
+    // It came in a link: this person can see it, but not change it.
+    shared: Boolean(raw.shared),
   };
 };
 
@@ -85,10 +87,11 @@ let visiting = null;
 export const receive = (hash) => {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const raw = Object.fromEntries(Object.entries(FIELDS).map(([param, field]) => [field, params.get(param) ?? undefined]));
-  const shared = clean({ ...raw, yearly: params.has("anual") });
+  const shared = clean({ ...raw, yearly: params.has("anual"), shared: true });
   if (!shared) return null;
   const mine = savedDates().find(({ id }) => id === shared.id);
-  if (mine && mine.version >= shared.version) return { date: mine, saved: true };
+  // What this person created only changes in their own form.
+  if (mine && (!mine.shared || mine.version >= shared.version)) return { date: mine, saved: true };
   const saved = saveDate(shared);
   visiting = saved ? null : shared;
   return { date: shared, saved };

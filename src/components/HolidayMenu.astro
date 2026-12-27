@@ -18,7 +18,7 @@ import InstallApp from "./InstallApp.astro";
 
 <script>
   import { classic, holiday, received } from "../lib/current-holiday.js";
-  import { shareHash } from "../lib/custom-dates.js";
+  import { removeDate, shareHash } from "../lib/custom-dates.js";
   import { EDIT_DATE, REHEARSAL } from "../lib/events.js";
   import { daysUntil, isOver, nextStart, readyHolidays } from "../lib/holidays.js";
 
@@ -47,7 +47,7 @@ import InstallApp from "./InstallApp.astro";
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => (notice.hidden = true), NOTICE_MS);
   };
-  if (received) say(received.saved ? "Guardado en tus festividades 📅" : "Este navegador no pudo guardar la festividad.");
+  if (received) say(received.saved ? received.date.shared ? "Guardado en tus festividades 📅" : "Esta festividad es tuya: ya la tenías guardada 📅" : "Este navegador no pudo guardar la festividad.");
 
   const share = async ({ name, emoji, custom }: any) => {
     const url = window.location.origin + window.location.pathname + shareHash(custom);
@@ -66,6 +66,17 @@ import InstallApp from "./InstallApp.astro";
     toggle(false);
     button.focus();
     window.dispatchEvent(new CustomEvent(EDIT_DATE, { detail: date }));
+  };
+  let doomed = "";
+  const discard = ({ id, name }: any) => {
+    if (doomed !== id) {
+      doomed = id;
+      return say(`Toca 🗑️ otra vez para quitar ${name}.`);
+    }
+    removeDate(id);
+    if (id === holiday.id) return window.location.assign(window.location.pathname);
+    fill();
+    say("Quitada de tus festividades.");
   };
   const action = (text: string, label: string, run: () => void) => {
     const control = document.createElement("button");
@@ -101,7 +112,10 @@ import InstallApp from "./InstallApp.astro";
         if (item.custom) {
           row.append(
             action("🔗", `Compartir ${item.name}`, () => share(item)),
-            action("✏️", `Cambiar ${item.name}`, () => edit(item.custom)),
+            // Only who created it can change it; who received it can take it off the list.
+            item.custom.shared
+              ? action("🗑️", `Quitar ${item.name}`, () => discard(item))
+              : action("✏️", `Cambiar ${item.name}`, () => edit(item.custom)),
           );
         }
         return row;
@@ -110,6 +124,7 @@ import InstallApp from "./InstallApp.astro";
   };
 
   const toggle = (open: boolean) => {
+    doomed = "";
     if (open) fill();
     panel.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
