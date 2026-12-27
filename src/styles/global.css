@@ -1313,6 +1313,18 @@ body.player-open #main-container {
   margin-top: 0;
 }
 
+/* On wide screens the unit goes next to the number, so the text stays above the drawings.
+   New Year has room for it below. */
+@media (min-aspect-ratio: 1/1) {
+  .themed:not([data-holiday='ano-nuevo']) .hero-count {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 1.25rem;
+  }
+}
+
 .themed body.gallery-on .holiday-object {
   display: none;
 }

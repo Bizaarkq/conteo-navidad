@@ -32,7 +32,8 @@ export const HOLIDAYS = [
   { id: "navidad", name: "Navidad", emoji: "🎄", start: on(12, 25), days: 1, ready: true, cheer: () => ["¡Feliz", "Navidad!"] },
 ];
 
-export const readyHolidays = () => HOLIDAYS.filter(({ ready }) => ready);
+/** Holidays that can be shown. `npm run dev` also shows the unfinished ones, to review their art. */
+export const readyHolidays = () => HOLIDAYS.filter(({ ready }) => ready || import.meta.env?.DEV);
 
 const endOf = ({ days }, start) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + days);
 
