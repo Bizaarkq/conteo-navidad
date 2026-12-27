@@ -1,0 +1,82 @@
+---
+// Shares a personal date: a code to point a phone at, for example from the television, and its link.
+---
+
+<div id="share-date" class="share-date" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden>
+  <div class="share-card">
+    <h2 id="share-title"></h2>
+    <canvas id="share-code" class="share-code" role="img" aria-label="Código QR con el enlace de esta festividad"></canvas>
+    <p>Apunta la cámara de otro celular y se lleva este conteo.</p>
+    <p id="share-status" class="share-status" role="status"></p>
+    <div class="share-buttons">
+      <button id="share-send" type="button">Enviar enlace 🔗</button>
+      <button id="share-close" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { shareHash } from "../lib/custom-dates.js";
+  import { SHARE_DATE } from "../lib/events.js";
+
+  // Whole pixels per square keep the code sharp; the white border is part of the standard.
+  const DOT = 8;
+  const BORDER = 4;
+  const dialog = document.getElementById("share-date")!;
+  const code = document.getElementById("share-code") as HTMLCanvasElement;
+  const send = document.getElementById("share-send")!;
+  const done = document.getElementById("share-close")!;
+  const status = document.getElementById("share-status")!;
+  let shared: any = null;
+  let opener: HTMLElement | null = null;
+
+  const paintCode = async (url: string) => {
+    const { encode } = await import("uqr");
+    const { size, data } = encode(url, { ecc: "L", border: BORDER });
+    code.width = size * DOT;
+    code.height = size * DOT;
+    const ctx = code.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, code.width, code.height);
+    ctx.fillStyle = "#000";
+    data.forEach((row, y) => row.forEach((dark, x) => dark && ctx.fillRect(x * DOT, y * DOT, DOT, DOT)));
+    code.hidden = false;
+  };
+
+  window.addEventListener(SHARE_DATE, ((event: CustomEvent) => {
+    const { name, emoji, custom } = event.detail;
+    const url = window.location.origin + window.location.pathname + shareHash(custom);
+    shared = { title: name, text: `Cuenta regresiva para ${name} ${emoji}`, url };
+    opener = document.activeElement as HTMLElement;
+    document.getElementById("share-title")!.textContent = `${emoji} ${name}`;
+    status.textContent = "";
+    code.hidden = true;
+    dialog.hidden = false;
+    send.focus();
+    paintCode(url).catch(() => (status.textContent = "No se pudo dibujar el código: envía el enlace."));
+  }) as EventListener);
+
+  const close = () => {
+    dialog.hidden = true;
+    opener?.focus();
+  };
+  send.addEventListener("click", async () => {
+    // Closing the share sheet without choosing anybody is not an error.
+    if (navigator.share) return navigator.share(shared).catch(() => {});
+    try {
+      await navigator.clipboard.writeText(shared.url);
+      status.textContent = "Enlace copiado: pégalo en un mensaje.";
+    } catch {
+      window.prompt("Copia este enlace para compartirlo:", shared.url);
+    }
+  });
+  done.addEventListener("click", close);
+  dialog.addEventListener("click", (event) => event.target === dialog && close());
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+    if (event.key !== "Tab") return;
+    // Only two buttons: the keyboard goes from one to the other.
+    event.preventDefault();
+    (document.activeElement === send ? done : send).focus();
+  });
+</script>

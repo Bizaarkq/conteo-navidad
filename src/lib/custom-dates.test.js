@@ -137,3 +137,9 @@ test("a change of the creator reaches who received the date, never the other way
   saveDate(party({ id: "mio-abcd" }));
   assert.deepEqual([receive(later).date.name, savedDates()[0].shared], ["el cumpleaños de Ana", false]);
 });
+
+test("links stay short, and the ones sent before with commas still work", () => {
+  const hash = shareHash(party({ songs: ["aaaaaaaaaaa", "f-f_fffffff"] }));
+  assert.match(hash, /musica=aaaaaaaaaaa\.f-f_fffffff/);
+  assert.deepEqual(receive(hash.replace("aaa.f", "aaa%2Cf")).date.songs, ["aaaaaaaaaaa", "f-f_fffffff"]);
+});

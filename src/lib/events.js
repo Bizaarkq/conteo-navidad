@@ -18,3 +18,6 @@ export const HOLIDAY_ARRIVED = "holiday-arrived";
 
 /** Fired to open the form of the personal dates. detail: the date to change, or `null` for a new one. */
 export const EDIT_DATE = "edit-date";
+
+/** Fired to share a personal date. detail: its holiday, as src/lib/custom-dates.js makes it. */
+export const SHARE_DATE = "share-date";
