@@ -4,7 +4,10 @@ import { iconOf, OPTIONS, TYPES } from "../events/options.js";
 const KEY = "my-dates";
 const MAX_DATES = 40;
 export const MAX_NAME = 40;
+export const MAX_SONGS = 15;
 const ID_PATTERN = /^mio-[a-z0-9]{4,16}$/;
+const SONG_PATTERN = /^[\w-]{11}$/;
+const PLAYLIST_PATTERN = /^[\w-]{12,64}$/;
 const PIECES = Object.keys(OPTIONS);
 
 export const typeOf = (id) => TYPES.find((type) => type.id === id) ?? TYPES[0];
@@ -14,7 +17,7 @@ const newId = () => `mio-${Date.now().toString(36)}${Math.random().toString(36).
 /** A date to be filled in, with the pieces of its type. */
 export const newDate = (type) => {
   const { id, scene, ball, confetti, gift, yearly = false } = typeOf(type);
-  return { id: newId(), version: 1, type: id, name: "", date: "", yearly, scene, ball, confetti, gift };
+  return { id: newId(), version: 1, type: id, name: "", date: "", yearly, scene, ball, confetti, gift, songs: [], playlist: "" };
 };
 
 const isRealDay = (text) => {
@@ -31,8 +34,14 @@ export const clean = (raw) => {
   if (!name) return null;
   const type = typeOf(raw.type);
   const pieces = PIECES.map((kind) => [kind, OPTIONS[kind].some(({ id }) => id === raw[kind]) ? raw[kind] : type[kind]]);
+  const playlist = PLAYLIST_PATTERN.test(raw.playlist) ? raw.playlist : "";
+  // A list, or the text of a link. The player plays a playlist or single songs, not both.
+  const songs = playlist ? [] : String(raw.songs ?? "").split(",").filter((song) => SONG_PATTERN.test(song));
   const version = Math.min(Math.max(1, Math.floor(raw.version) || 1), 9999);
-  return { id: raw.id, version, type: type.id, name, date: raw.date, yearly: Boolean(raw.yearly), ...Object.fromEntries(pieces) };
+  return {
+    id: raw.id, version, type: type.id, name, date: raw.date, yearly: Boolean(raw.yearly), ...Object.fromEntries(pieces),
+    songs: [...new Set(songs)].slice(0, MAX_SONGS), playlist,
+  };
 };
 
 export const savedDates = () => {
@@ -61,10 +70,10 @@ export const saveDate = (date) => {
 export const removeDate = (id) => write(savedDates().filter((date) => date.id !== id));
 
 // ---- Sharing. After the #, so the names people write never reach the server.
-const FIELDS = { conteo: "id", v: "version", nombre: "name", fecha: "date", tipo: "type", fondo: "scene", bola: "ball", confeti: "confetti", regalo: "gift" };
+const FIELDS = { conteo: "id", v: "version", nombre: "name", fecha: "date", tipo: "type", fondo: "scene", bola: "ball", confeti: "confetti", regalo: "gift", musica: "songs", playlist: "playlist" };
 
 export const shareHash = (date) => {
-  const params = new URLSearchParams(Object.entries(FIELDS).map(([param, field]) => [param, date[field]]));
+  const params = new URLSearchParams(Object.entries(FIELDS).map(([param, field]) => [param, String(date[field])]).filter(([, value]) => value));
   if (date.yearly) params.set("anual", "1");
   return `#${params}`;
 };
@@ -99,6 +108,7 @@ export const toHoliday = (date) => {
     cheer: () => type.cheer,
     icon: iconOf(date.ball),
     music: type.music ?? type.id,
+    songs: date.songs.length || date.playlist ? { songs: date.songs, playlists: date.playlist ? [date.playlist] : [] } : null,
     custom: date,
   };
 };

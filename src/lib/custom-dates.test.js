@@ -1,7 +1,7 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { buildCalendar } from "./calendar.js";
-import { newDate, clean, receive, removeDate, saveDate, savedDates, shareHash, toHoliday } from "./custom-dates.js";
+import { MAX_SONGS, newDate, clean, receive, removeDate, saveDate, savedDates, shareHash, toHoliday } from "./custom-dates.js";
 import { chooseHoliday, nextStart, readyHolidays } from "./holidays.js";
 
 const memory = new Map();
@@ -99,4 +99,22 @@ test("the daily notice counts them too, with an icon that exists", () => {
   const calendar = buildCalendar(new Date(2027, 0, 18), 3);
   assert.deepEqual(calendar["2027-01-18"], { id: "ano-nuevo", days: 1, text: "Falta 1 día para el cumpleaños de Ana 🎂" });
   assert.equal(calendar["2027-01-20"].text, "¡Hoy es el cumpleaños de Ana! 🎂");
+});
+
+test("a date keeps its own songs, and they travel in the link", () => {
+  const date = party({ songs: ["aaaaaaaaaaa", "f-f_fffffff", "aaaaaaaaaaa", "<script>", null] });
+  assert.deepEqual(date.songs, ["aaaaaaaaaaa", "f-f_fffffff"]);
+  assert.deepEqual(receive(shareHash(date)).date, date);
+  assert.deepEqual(toHoliday(date).songs, { songs: date.songs, playlists: [] });
+  assert.equal(toHoliday(party()).songs, null);
+  const many = party({ songs: Array.from({ length: 40 }, (_, i) => `song-${String(i).padStart(6, "0")}`) });
+  assert.equal(many.songs.length, MAX_SONGS);
+});
+
+test("a playlist takes the place of the songs", () => {
+  const date = party({ songs: ["aaaaaaaaaaa"], playlist: "PLBSE21827cfA" });
+  assert.deepEqual([date.songs, date.playlist], [[], "PLBSE21827cfA"]);
+  assert.deepEqual(receive(shareHash(date)).date, date);
+  assert.deepEqual(toHoliday(date).songs, { songs: [], playlists: ["PLBSE21827cfA"] });
+  assert.equal(party({ playlist: "x&y" }).playlist, "");
 });

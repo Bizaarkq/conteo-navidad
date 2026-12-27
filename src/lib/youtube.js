@@ -82,6 +82,17 @@ export const parseMusic = (raw) => {
   return Object.fromEntries(parsed.filter(([, { songs, playlists }]) => songs.length + playlists.length > 0));
 };
 
+/** The song or the playlist of a pasted text: { song } or { playlist }, or `null` if it brings no link. */
+export const readShared = (text) => {
+  const link = text.match(/(?:https?:\/\/)?(?:[\w-]+\.)*youtu(?:be\.com|\.be)\/\S+/i)?.[0];
+  if (!link) return null;
+  const url = link.replace(/^(?!https?:)/i, "https://");
+  const [song] = parseSongIds(url);
+  const [playlist] = parsePlaylistIds(url);
+  if (song) return { song };
+  return playlist ? { playlist } : null;
+};
+
 /** Picks a random item, avoiding the previous one whenever another option exists. */
 export const pickRandom = (items, previous) => {
   if (items.length === 0) return null;

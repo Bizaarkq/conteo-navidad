@@ -50,6 +50,15 @@ const PIECES = [
             </div>
           </fieldset>
         ))}
+        <fieldset>
+          <legend>Tu música</legend>
+          <ul id="date-songs" class="date-songs"></ul>
+          <div class="date-search">
+            <label class="date-line"><input id="date-song" type="text" autocomplete="off" aria-label="Busca una canción o pega su enlace de YouTube" placeholder="Busca o pega un enlace" /></label>
+            <button id="date-add-song" type="button">Buscar</button>
+          </div>
+          <p id="date-song-hint" class="date-hint" role="status"></p>
+        </fieldset>
       </div>
     </div>
     <footer>
@@ -62,9 +71,10 @@ const PIECES = [
 
 <script>
   import { loadFont } from "../lib/current-holiday.js";
-  import { clean, newDate, removeDate, saveDate, toHoliday, typeOf } from "../lib/custom-dates.js";
+  import { MAX_SONGS, clean, newDate, removeDate, saveDate, toHoliday, typeOf } from "../lib/custom-dates.js";
   import { EDIT_DATE } from "../lib/events.js";
   import { daysUntil, isOver, nextStart } from "../lib/holidays.js";
+  import { readShared } from "../lib/youtube.js";
 
   const KINDS = ["scene", "ball", "confetti", "gift"];
   const dialog = document.getElementById("date-form")!;
@@ -161,6 +171,109 @@ const PIECES = [
     write(`para ${holiday.name}`, 376, 38, colors.text);
   };
 
+  // ---- Music. Searching inside the page needs a key of YouTube, so the search opens there and the link comes back.
+  const HINT = "Sin canciones propias, sonará la música del sitio. También puedes pegar el enlace de una playlist pública.";
+  const songList = document.getElementById("date-songs")!;
+  const songField = document.getElementById("date-song") as HTMLInputElement;
+  const songButton = document.getElementById("date-add-song") as HTMLButtonElement;
+  const songHint = document.getElementById("date-song-hint")!;
+  const linkOf = ({ song, playlist }: any) =>
+    song ? `https://www.youtube.com/watch?v=${song}` : `https://www.youtube.com/playlist?list=${playlist}`;
+  type Details = { status: number; title?: string; picture?: string };
+  const known = new Map<string, Promise<Details>>();
+  const detailsOf = (item: any) => {
+    const link = linkOf(item);
+    if (!known.has(link)) {
+      const asked = fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(link)}`)
+        .then(async (response) => {
+          const { title, thumbnail_url: picture } = response.ok ? await response.json() : ({} as any);
+          return { status: response.status, title, picture };
+        })
+        // Without a connection nothing is known about it: ask again next time.
+        .catch(() => (known.delete(link), { status: 0 }));
+      known.set(link, asked);
+    }
+    return known.get(link)!;
+  };
+  const showSongs = () => {
+    const items = date.playlist ? [{ playlist: date.playlist }] : date.songs.map((song: string) => ({ song }));
+    songList.replaceChildren(
+      ...items.map((item: any) => {
+        const row = document.createElement("li");
+        const picture = document.createElement("img");
+        picture.alt = "";
+        const text = document.createElement("span");
+        text.textContent = item.song ? "Canción de YouTube" : "Playlist de YouTube";
+        const drop = document.createElement("button");
+        drop.type = "button";
+        drop.textContent = "✕";
+        drop.setAttribute("aria-label", "Quitar esta canción");
+        drop.addEventListener("click", () => {
+          date.songs = date.songs.filter((song: string) => song !== item.song);
+          if (item.playlist) date.playlist = "";
+          showSongs();
+          songField.focus();
+        });
+        detailsOf(item).then(({ title, picture: source }) => {
+          if (source) picture.src = source;
+          if (!title) return;
+          text.textContent = item.playlist ? `Playlist: ${title}` : title;
+          drop.setAttribute("aria-label", `Quitar ${title}`);
+        });
+        row.append(picture, text, drop);
+        return row;
+      }),
+    );
+  };
+  const nameButton = () => (songButton.textContent = readShared(songField.value) ? "Agregar" : "Buscar");
+
+  /** Adds the pasted link. Returns whether there is nothing left to solve in the field. */
+  const addSong = async () => {
+    const item: any = readShared(songField.value);
+    if (!item) return true;
+    const refuse = (message: string) => {
+      songHint.textContent = message;
+      return false;
+    };
+    if (date.playlist) return refuse("Ya tienes una playlist: quítala para usar otra música.");
+    if (item.playlist && date.songs.length) return refuse("Una playlist suena sola: quita primero las canciones.");
+    if (date.songs.includes(item.song)) return refuse("Esa canción ya está en tu lista.");
+    if (date.songs.length >= MAX_SONGS) return refuse(`Caben ${MAX_SONGS} canciones. Para más, pega el enlace de una playlist.`);
+    const target = date;
+    songButton.disabled = true;
+    const { status } = await detailsOf(item);
+    songButton.disabled = false;
+    // The form was closed or opened again meanwhile.
+    if (target.id !== date.id) return false;
+    if (status === 401 || status === 403) return refuse("Esa música es privada o su dueño no deja usarla fuera de YouTube. Prueba con otra versión.");
+    if (status >= 400 && status < 500) return refuse("YouTube no encuentra esa música. Revisa que el enlace esté completo y sea pública.");
+    if (item.playlist) date.playlist = item.playlist;
+    else date.songs = [...date.songs, item.song];
+    songField.value = "";
+    songHint.textContent = item.playlist ? "Playlist agregada ✅" : "Canción agregada ✅ Puedes buscar otra.";
+    nameButton();
+    showSongs();
+    return true;
+  };
+  const searchOrAdd = () => {
+    if (readShared(songField.value)) return addSong();
+    const words = songField.value.trim();
+    if (!words) return songField.focus();
+    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(words)}`, "_blank", "noopener");
+    songField.value = "";
+    songHint.textContent = "En YouTube, copia el enlace de la canción (Compartir → Copiar enlace), vuelve y pégalo aquí.";
+  };
+  songButton.addEventListener("click", searchOrAdd);
+  songField.addEventListener("input", () => {
+    songHint.textContent = "";
+    nameButton();
+  });
+  songField.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    searchOrAdd();
+  });
+
   // ---- The form
   const show = () => {
     for (const kind of ["type", ...KINDS]) field(kind).value = date[kind];
@@ -182,7 +295,7 @@ const PIECES = [
 
   window.addEventListener(EDIT_DATE, ((event: CustomEvent) => {
     const existing = event.detail;
-    date = existing ? { ...existing } : newDate("cumple");
+    date = existing ? { ...existing, songs: [...existing.songs] } : newDate("cumple");
     opener = document.activeElement as HTMLElement;
     document.getElementById("date-form-title")!.textContent = existing ? "Cambia tu festividad" : "Agrega tu festividad";
     remove.hidden = !existing;
@@ -192,6 +305,10 @@ const PIECES = [
     dialog.hidden = false;
     dialog.scrollTop = 0;
     show();
+    songField.value = "";
+    songHint.textContent = HINT;
+    nameButton();
+    showSongs();
     field("name").focus({ preventScroll: true });
     paintPreview().then(paintOptions);
   }) as EventListener);
@@ -199,10 +316,11 @@ const PIECES = [
   form.addEventListener("input", (event) => {
     const { name, value, checked } = event.target as HTMLInputElement;
     error.textContent = "";
+    if (!name) return;
     if (name === "type") {
       // Another type brings its own pieces; what was written stays.
-      const { id, version, name: written, date: day } = date;
-      date = { ...newDate(value), id, version, name: written, date: day };
+      const { id, version, name: written, date: day, songs, playlist } = date;
+      date = { ...newDate(value), id, version, name: written, date: day, songs, playlist };
       show();
     } else date[name] = name === "yearly" ? checked : value;
     paintPreview();
@@ -212,8 +330,10 @@ const PIECES = [
     error.textContent = message;
     field(name).focus();
   };
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    // A link that was pasted but not added yet
+    if (!(await addSong())) return songField.focus();
     if (!date.name.trim()) return reject("Escribe qué vas a celebrar.", "name");
     const ready = clean({ ...date, version: remove.hidden ? 1 : date.version + 1 });
     if (!ready) return reject("Elige una fecha válida.", "date");
