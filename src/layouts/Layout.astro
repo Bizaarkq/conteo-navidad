@@ -1,8 +1,12 @@
 ---
-import { joinBase } from "../lib/asset.js";
+import { asset } from "../lib/asset.js";
+import { chooseHoliday } from "../lib/holidays.js";
 
 const title = "¿Cuánto falta para la próxima fiesta?";
 const description = "La cuenta regresiva más innecesaria (y necesaria) para cada fiesta del año. 🎉";
+// The next holiday on the day of the build, for what is read without running the page.
+const { id } = chooseHoliday(new Date());
+const preview = new URL(asset(`assets/icons/${id}-preview.jpg`), Astro.site);
 ---
 
 <!doctype html>
@@ -15,8 +19,14 @@ const description = "La cuenta regresiva más innecesaria (y necesaria) para cad
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
-		<meta name="twitter:card" content="summary" />
-		<link rel="icon" type="image/svg+xml" href={joinBase(import.meta.env.BASE_URL, "christmas-tree.svg")} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta property="og:image" content={preview} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<link rel="manifest" href={asset("manifest.webmanifest")} />
+		<link rel="apple-touch-icon" href={asset(`assets/icons/${id}-maskable.png`)} />
+		<meta name="apple-mobile-web-app-title" content="¿Cuánto falta?" />
+		<link id="tab-icon" rel="icon" type="image/png" href={asset(`assets/icons/${id}-192.png`)} />
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
 	</head>

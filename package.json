@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "theme:shot": "node scripts/theme-shot.mjs",
+    "icons": "node scripts/build-icons.mjs",
     "strips": "node scripts/build-strips.mjs",
     "test": "node --test \"src/lib/*.test.js\""
   },
