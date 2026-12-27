@@ -28,9 +28,11 @@ The YouTube player is only downloaded after the first click on the vinyl.
 The page picks how much to draw when it loads:
 
 - **normal**: everything.
-- **compact**: for TVs and devices with 2 GB of memory or 2 cores or less. No disco lights, fewer snowflakes at 30 fps and only the lightest gifs, two at a time.
+- **compact**: for TVs and devices with 2 GB of memory or 2 cores or less. Same party, prepared in advance and drawn one scene at a time: the lights are a single picture, the snow has fewer flakes at 30 fps and stops during the shooting gallery, and the gifs are strips of frames, two at a time.
 
 If a device looks capable but stays under 22 fps for a few seconds, the page switches to compact mode by itself. Add `?mode=compact` or `?mode=normal` to the URL to force one.
+
+After adding or changing a gif in `public/assets/gifs`, run `npm run strips` to rebuild the strips used by compact mode.
 
 ## Tests
 

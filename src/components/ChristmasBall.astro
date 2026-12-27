@@ -38,7 +38,7 @@
 <div id="party-lights" class="party-lights" aria-hidden="true"></div>
 
 <script>
-  import { isCompact, onCompact } from "../lib/device-mode.js";
+  import { isCompact, onCompact, prepareCompact } from "../lib/device-mode.js";
   import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { visibleDots } from "../lib/ornament.js";
   import { createPartyLights } from "../lib/party-lights.js";
@@ -88,17 +88,23 @@
     frame = requestAnimationFrame(spin);
   };
 
-  // The lights only exist while the music plays, and never in compact mode.
+  // The lights are only on the page while the music plays.
   const LIGHTS_FADE_MS = 600;
   const lights = document.getElementById("party-lights")!;
   let lightsTimer: number | undefined;
+  let compactLights: HTMLCanvasElement[] | null = null;
+  const getLights = () => {
+    if (!isCompact()) return createPartyLights();
+    compactLights ??= createPartyLights(true);
+    return compactLights;
+  };
 
   const updateLights = (playing: boolean) => {
     clearTimeout(lightsTimer);
     if (!playing) {
       lightsTimer = window.setTimeout(() => lights.replaceChildren(), LIGHTS_FADE_MS);
-    } else if (!isCompact() && lights.childElementCount === 0) {
-      lights.append(...createPartyLights());
+    } else if (lights.childElementCount === 0) {
+      lights.append(...getLights());
     }
   };
 
@@ -106,7 +112,9 @@
     cancelAnimationFrame(frame);
     clearTimeout(lightsTimer);
     lights.replaceChildren();
+    updateLights(document.body.classList.contains("music-playing"));
   });
+  prepareCompact(getLights);
 
   render();
   window.addEventListener(MUSIC_STATE, (event) => {

@@ -3,7 +3,8 @@
 const BITMAP_SIZE = 1280;
 // Must match the size of .party-lights-layer in global.css, in vmax.
 const LAYER_VMAX = 200;
-const UNIT = BITMAP_SIZE / LAYER_VMAX;
+// Compact mode merges every light into a single layer, so the screen is blended only once.
+const COMPACT_BITMAP_SIZE = 800;
 
 // Sizes and positions in vmax. Each pattern repeats a spot every `every` vmax.
 const LAYERS = [
@@ -54,16 +55,21 @@ const drawBeams = (ctx) => {
   }
 };
 
+const createLayer = ({ className, patterns = [], beams }, size) => {
+  const canvas = document.createElement("canvas");
+  canvas.className = className;
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(size / LAYER_VMAX, size / LAYER_VMAX);
+  if (beams) drawBeams(ctx);
+  patterns.forEach((pattern) => drawSpots(ctx, pattern));
+  return canvas;
+};
+
 /** Paints the light layers thrown by the ball, ready to be added to .party-lights. */
-export const createPartyLights = () =>
-  LAYERS.map(({ className, patterns = [], beams }) => {
-    const canvas = document.createElement("canvas");
-    canvas.className = className;
-    canvas.width = BITMAP_SIZE;
-    canvas.height = BITMAP_SIZE;
-    const ctx = canvas.getContext("2d");
-    ctx.scale(UNIT, UNIT);
-    patterns.forEach((pattern) => drawSpots(ctx, pattern));
-    if (beams) drawBeams(ctx);
-    return canvas;
-  });
+export const createPartyLights = (compact = false) => {
+  if (!compact) return LAYERS.map((layer) => createLayer(layer, BITMAP_SIZE));
+  const patterns = LAYERS.flatMap((layer) => layer.patterns ?? []);
+  return [createLayer({ className: "party-lights-layer", patterns, beams: true }, COMPACT_BITMAP_SIZE)];
+};

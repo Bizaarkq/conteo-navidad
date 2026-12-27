@@ -14,12 +14,13 @@
 </button>
 
 <script>
+  import strips from "../data/strips.json";
   import { asset } from "../lib/asset.js";
-  import { isCompact, onCompact } from "../lib/device-mode.js";
+  import { isCompact, onCompact, prepareCompact } from "../lib/device-mode.js";
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
   import { findHit, freeSpot, laneLayout } from "../lib/gallery.js";
-  import { computeMaxGifs, gifSizeRange, lifetimeRange, pickGif, placeGif, spawnDelayRange } from "../lib/gifs.js";
+  import { computeMaxGifs, gifSizeRange, lifetimeRange, pickGif, pickPool, placeGif, spawnDelayRange } from "../lib/gifs.js";
   import {
     buildScoreShareText,
     formatScore,
@@ -64,18 +65,31 @@
     ["assets/gifs/santa-perreador.webp", "legendary"],
   ];
   const GIFS: GifInfo[] = GIF_TIERS.map(([src, tier]) => ({ src, tier, ...TIERS[tier] }));
-  // The gifs that take the least memory once decoded (12 MB or less), for compact mode.
-  const LIGHT_GIFS = new Set([
-    "assets/gifs/suavemente.webp",
-    "assets/gifs/bob.webp",
-    "assets/gifs/cat-dance-cat.webp",
-    "assets/gifs/homero.webp",
-    "assets/gifs/dino-sapo.webp",
-    "assets/gifs/cholos-bailando-cumbia-las-bitas2.webp",
-    "assets/gifs/unlinkmega100realnofake.webp",
-  ]);
-  const COMPACT_GIFS = GIFS.filter((info) => LIGHT_GIFS.has(info.src));
-  const availableGifs = () => (isCompact() ? COMPACT_GIFS : GIFS);
+
+  // Compact mode dances with strips: every frame in one picture that the GPU slides, instead of
+  // decoding an animation. A few are drawn and decoded in advance; only those ready are shown.
+  const COMPACT_POOL_SIZE = 8;
+  const STRIP_FRAME_MS = 100;
+  const fileName = (src: string) => src.split("/").pop()!;
+  const stripUrl = (info: GifInfo) => asset(`assets/strips/${fileName(info.src)}`);
+  const readyStrips: { info: GifInfo; image: HTMLImageElement }[] = [];
+
+  prepareCompact(async () => {
+    for (const info of pickPool(GIFS, COMPACT_POOL_SIZE) as GifInfo[]) {
+      const image = new Image();
+      image.src = stripUrl(info);
+      try {
+        await image.decode();
+        // Kept so the browser does not throw the picture away.
+        readyStrips.push({ info, image });
+      } catch {
+        // A strip that cannot be loaded is simply not used.
+      }
+    }
+    scheduleFill();
+  });
+
+  const availableGifs = () => (isCompact() ? readyStrips.map(({ info }) => info) : GIFS);
 
   const EXIT_MS = 600;
   const HIT_EXIT_MS = 750;
@@ -90,7 +104,8 @@
   // ---- Gif artwork shared by loose gifs and gallery targets: the image plus its points badge.
   const gifArt = (info: GifInfo) => {
     const image = document.createElement("img");
-    image.src = asset(info.src);
+    const compact = isCompact();
+    image.src = compact ? stripUrl(info) : asset(info.src);
     image.alt = "";
     image.decoding = "async";
     image.draggable = false;
@@ -98,13 +113,21 @@
     badge.className = "gif-points";
     badge.setAttribute("aria-hidden", "true");
     badge.textContent = `${info.points}`;
-    return [image, badge];
+    if (!compact) return [image, badge];
+
+    const frames = strips[fileName(info.src) as keyof typeof strips];
+    image.className = "gif-strip";
+    image.style.animation = `strip-dance ${frames * STRIP_FRAME_MS}ms steps(${frames}) infinite`;
+    const view = document.createElement("div");
+    view.className = "gif-strip-view";
+    view.appendChild(image);
+    return [view, badge];
   };
 
   // A snowball flies in an arc from the bottom of the screen to (x, y), then `onImpact` runs.
   const launchSnowball = (x: number, y: number, onImpact: () => void, duration = SNOWBALL_MS) => {
     const land = () => {
-      burst(x, y, { snow: true, count: 16, spread: 45 });
+      burst(x, y, { snow: true, count: isCompact() ? 6 : 16, spread: 45 });
       navigator.vibrate?.(30);
       onImpact();
     };
@@ -426,7 +449,7 @@
 
   const MAX_COMPACT_TARGETS = 2;
   const spawnTarget = (lane: Lane, now: number) => {
-    if (isCompact() && lane.targets.length >= MAX_COMPACT_TARGETS) return;
+    if (isCompact() && (lane.targets.length >= MAX_COMPACT_TARGETS || readyStrips.length === 0)) return;
     const size = Math.min(150, lane.height * between([0.55, 0.82]));
     const x = freeSpot(lane.targets, lane.width, size, TARGET_GAP);
     if (x === null) return;
@@ -501,7 +524,7 @@
   type Entry = { info: GifInfo; timer: number };
   const active = new Map<HTMLElement, Entry>();
   const currentMaxGifs = () =>
-    computeMaxGifs(window.innerWidth, window.innerHeight, availableGifs().length, isCompact());
+    computeMaxGifs(window.innerWidth, window.innerHeight, GIFS.length, isCompact());
   let maxGifs = currentMaxGifs();
   let fillTimer: number | undefined;
   let hitTimes: number[] = [];
@@ -563,6 +586,7 @@
   ];
 
   const spawn = () => {
+    if (availableGifs().length === 0) return;
     const size = gifSize();
     const spot = placeGif({ size, width: window.innerWidth, height: window.innerHeight, blocked: blockedAreas() });
     // No room right now: try again on the next turn.
