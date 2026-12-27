@@ -85,6 +85,9 @@ test("readShared finds the link inside what people paste", () => {
   assert.deepEqual(readShared("Mira esto: https://youtu.be/bbbbbbbbbbb?si=xyz 🎶"), { song: "bbbbbbbbbbb" });
   assert.deepEqual(readShared("youtube.com/watch?v=aaaaaaaaaaa&list=RDaaaa"), { song: "aaaaaaaaaaa" });
   assert.deepEqual(readShared("https://music.youtube.com/playlist?list=PLBSE21827cfA"), { playlist: "PLBSE21827cfA" });
+  for (const link of ["music.youtube.com/playlist?list=PLBSE21827cfA&si=x", "https://music.youtube.com/browse/VLPLBSE21827cfA", "https://music.youtube.com/watch?list=PLBSE21827cfA"]) {
+    assert.deepEqual(readShared(link), { playlist: "PLBSE21827cfA" }, link);
+  }
   // Eleven letters are a search, not a video id.
   for (const text of ["", "reggaetones", "la bala los hermanos flores", "https://example.com/watch?v=aaaaaaaaaaa"]) assert.equal(readShared(text), null, text);
 });

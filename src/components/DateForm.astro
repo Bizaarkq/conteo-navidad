@@ -75,6 +75,7 @@ const PIECES = [
   import { EDIT_DATE } from "../lib/events.js";
   import { daysUntil, isOver, nextStart } from "../lib/holidays.js";
   import { readShared } from "../lib/youtube.js";
+  import { canPlayPlaylist } from "../lib/youtube-player.js";
 
   const KINDS = ["scene", "ball", "confetti", "gift"];
   const dialog = document.getElementById("date-form")!;
@@ -241,16 +242,22 @@ const PIECES = [
     if (date.songs.length >= MAX_SONGS) return refuse(`Caben ${MAX_SONGS} canciones. Para más, pega el enlace de una playlist.`);
     const target = date;
     songButton.disabled = true;
+    songHint.textContent = "Comprobando en YouTube…";
     const { status } = await detailsOf(item);
+    // The quick answer can refuse playlists that do play, so the player has the last word.
+    const playable = item.playlist && status >= 400 ? await canPlayPlaylist(item.playlist) : undefined;
     songButton.disabled = false;
     // The form was closed or opened again meanwhile.
     if (target.id !== date.id) return false;
-    if (status === 401 || status === 403) return refuse("Esa música es privada o su dueño no deja usarla fuera de YouTube. Prueba con otra versión.");
-    if (status >= 400 && status < 500) return refuse("YouTube no encuentra esa música. Revisa que el enlace esté completo y sea pública.");
+    if (playable === false) return refuse("YouTube no deja abrir esa playlist aquí. Revisa que sea pública o no listada, y que tenga canciones.");
+    if (item.song && (status === 401 || status === 403)) return refuse("Esa música es privada o su dueño no deja usarla fuera de YouTube. Prueba con otra versión.");
+    if (item.song && status >= 400 && status < 500) return refuse("YouTube no encuentra esa canción. Revisa que el enlace esté completo.");
     if (item.playlist) date.playlist = item.playlist;
     else date.songs = [...date.songs, item.song];
     songField.value = "";
-    songHint.textContent = item.playlist ? "Playlist agregada ✅" : "Canción agregada ✅ Puedes buscar otra.";
+    songHint.textContent = playable === null
+      ? "Playlist agregada, pero YouTube no respondió: prueba que suene."
+      : item.playlist ? "Playlist agregada ✅" : "Canción agregada ✅ Puedes buscar otra.";
     nameButton();
     showSongs();
     return true;
