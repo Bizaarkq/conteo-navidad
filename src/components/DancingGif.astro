@@ -17,7 +17,7 @@
   import { holiday } from "../lib/current-holiday.js";
   import strips from "../data/strips.json";
   import { asset } from "../lib/asset.js";
-  import { isCompact, onCompact, prepareCompact } from "../lib/device-mode.js";
+  import { isCompact, isLite, onCompact, prepareCompact } from "../lib/device-mode.js";
   import { burst } from "../lib/burst.js";
   import { MUSIC_STATE } from "../lib/events.js";
   import { findHit, freeSpot, laneLayout } from "../lib/gallery.js";
@@ -75,7 +75,7 @@
   const stripUrl = (info: GifInfo) => asset(`assets/strips/${fileName(info.src)}`);
   const readyStrips: { info: GifInfo; image: HTMLImageElement }[] = [];
 
-  if (holiday.gifs) prepareCompact(async () => {
+  if (holiday.gifs && !isLite()) prepareCompact(async () => {
     for (const info of pickPool(GIFS, COMPACT_POOL_SIZE) as GifInfo[]) {
       const image = new Image();
       image.src = stripUrl(info);
@@ -91,7 +91,7 @@
   });
 
   const availableGifs = () => {
-    if (!holiday.gifs) return [];
+    if (!holiday.gifs || isLite()) return [];
     return isCompact() ? readyStrips.map(({ info }) => info) : GIFS;
   };
 
@@ -647,6 +647,8 @@
     if (!document.hidden) scheduleFill();
   });
   // No music, no party: loose gifs leave and a running round stops, so nothing is left to hit.
+  const COMPACT_ARRIVAL_MS = 5000;
+  let arrivalTimer: number | undefined;
   window.addEventListener(MUSIC_STATE, (event) => {
     const playing = (event as CustomEvent<{ playing: boolean }>).detail.playing;
     if (playing === musicPlaying) return;
@@ -655,6 +657,9 @@
       clearLooseGifs();
       endRound("music");
     }
-    scheduleFill();
+    // Slow devices get the player going first, and then the gifs.
+    clearTimeout(arrivalTimer);
+    if (playing && isCompact()) arrivalTimer = window.setTimeout(scheduleFill, COMPACT_ARRIVAL_MS);
+    else scheduleFill();
   });
 </script>

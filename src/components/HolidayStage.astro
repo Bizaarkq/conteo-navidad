@@ -6,14 +6,23 @@
 
 <script>
   import { holidayStart, themeReady } from "../lib/current-holiday.js";
-  import { isCompact, isSceneCovered, onCompact } from "../lib/device-mode.js";
+  import { isCompact, isLite, isSceneCovered, onCompact } from "../lib/device-mode.js";
   import { HOLIDAY_ARRIVED } from "../lib/events.js";
   import { frameSeconds } from "../lib/render-mode.js";
   import { createObject, fitEffects, paintScene } from "../lib/theme-stage.js";
 
   const EFFECTS_FRAME_MS = 30;
+  const COMPACT_EFFECTS_FRAME_MS = 60;
   const canvas = (id: string) => document.getElementById(id) as HTMLCanvasElement;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const copyOf = (source: HTMLCanvasElement) => {
+    const copy = document.createElement("canvas");
+    copy.width = source.width;
+    copy.height = source.height;
+    copy.getContext("2d")!.drawImage(source, 0, 0);
+    return copy;
+  };
 
   // Listened to from the start: the countdown may be ready before the theme.
   let arrived = false;
@@ -26,7 +35,9 @@
   themeReady.then((theme: any) => {
     if (!theme) return;
     document.getElementById("holiday-stage")!.hidden = false;
-    const effects = reducedMotion ? null : theme.createEffects?.();
+    const effects = reducedMotion || isLite() ? null : theme.createEffects?.({ light: isCompact() });
+    // Slow devices: the effects are painted into the scene, to blend one less full screen.
+    let backdrop: HTMLCanvasElement | null = null;
     let paintObject = (_time: number) => {};
     let area: { ctx: CanvasRenderingContext2D; width: number; height: number };
 
@@ -36,7 +47,11 @@
       paintScene(canvas("holiday-scene"), theme, width, height, density);
       paintObject = createObject(canvas("holiday-object"), theme, width, height, density);
       paintObject(performance.now() / 1000);
-      if (effects) area = fitEffects(canvas("holiday-effects"), theme, width, height);
+      if (!effects) return;
+      area = fitEffects(canvas("holiday-effects"), theme, width, height);
+      const merged = isCompact();
+      canvas("holiday-effects").style.display = merged ? "none" : "";
+      backdrop = merged ? copyOf(canvas("holiday-scene")) : null;
     };
     layout();
     onCompact(layout);
@@ -63,9 +78,14 @@
         lastObject = time;
         paintObject(time / 1000);
       }
-      if (effects && time - lastEffects >= EFFECTS_FRAME_MS) {
+      if (effects && time - lastEffects >= (isCompact() ? COMPACT_EFFECTS_FRAME_MS : EFFECTS_FRAME_MS)) {
         const celebrating = arrived || document.body.classList.contains("music-playing");
         effects.step(area.ctx, frameSeconds(time, lastEffects), { width: area.width, height: area.height, celebrating });
+        if (backdrop) {
+          const scene = canvas("holiday-scene").getContext("2d")!;
+          scene.drawImage(backdrop, 0, 0);
+          scene.drawImage(canvas("holiday-effects"), 0, 0);
+        }
         lastEffects = time;
       }
     };
