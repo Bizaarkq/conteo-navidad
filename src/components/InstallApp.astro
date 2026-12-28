@@ -1,11 +1,13 @@
 ---
+import Icon from "./Icon.astro";
+
 // Lives inside the holiday menu: install the page as an app, and the daily count.
 ---
 
 <div class="app-options">
-  <button id="install-app" type="button" hidden>Instalar como app 📲</button>
-  <p id="install-hint" hidden>Para instalarla: Compartir → Agregar a inicio 📲</p>
-  <button id="daily-count" type="button" aria-pressed="false" hidden>Avisarme cuánto falta 🔔</button>
+  <button id="install-app" class="panel-button" type="button" hidden>Instalar como app</button>
+  <p id="install-hint" hidden>Para instalarla: Compartir → Agregar a inicio</p>
+  <button id="daily-count" class="panel-button" type="button" aria-pressed="false" hidden><Icon name="bell" /><span id="daily-label">Avisarme cuánto falta</span></button>
   <p id="daily-blocked" role="status" hidden>El navegador tiene bloqueadas las notificaciones de esta página.</p>
 </div>
 
@@ -54,7 +56,7 @@
     if (!("Notification" in window)) return;
     const show = (on: boolean) => {
       daily.setAttribute("aria-pressed", String(on));
-      daily.textContent = on ? "Aviso diario activado ✅" : "Avisarme cuánto falta 🔔";
+      byId("daily-label").textContent = on ? "Aviso diario activado" : "Avisarme cuánto falta";
     };
     // Only some browsers wake the app once a day, and only when it is installed; the rest update
     // the count when it opens.

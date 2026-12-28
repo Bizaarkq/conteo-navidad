@@ -22,14 +22,49 @@
   --red: #c40000;
   --gold: #ffdb58;
   --panel: rgba(0, 0, 0, 0.78);
+  /* Panels and buttons: each holiday brings its own (lib/palette.js) */
+  --sheet: #1a0505;
+  --raised: #2f1c1c;
+  --chosen: #51382a;
+  --edge: #8c7f7f;
+  --muted: #cdc8c8;
+  --on-gold: #1a0505;
+  /* Corners: pictures, buttons and rows, panels, and what is round */
+  --corner-picture: 8px;
+  --corner: 12px;
+  --corner-panel: 18px;
+  --round: 999px;
   --action-size: 64px;
-  --bar-space: calc(var(--action-size) + 2rem + env(safe-area-inset-bottom));
+  --bar-space: calc(var(--action-size) + 3.25rem + env(safe-area-inset-bottom));
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+button,
+[role='button'],
+select,
+label {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Read aloud, never seen */
+.for-readers {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 html,
@@ -83,6 +118,8 @@ body::-webkit-scrollbar {
   align-items: center;
   width: 100%;
   pointer-events: none;
+  /* lib/fit.js shrinks it when it does not fit */
+  transform-origin: 50% 0;
 }
 
 .phrase {
@@ -97,7 +134,12 @@ body::-webkit-scrollbar {
     2px -2px 0 var(--outline),
     -2px 2px 0 var(--outline),
     2px 2px 0 var(--outline),
-    0 6px 18px rgba(0, 0, 0, 0.6);
+    0 -3px 0 var(--outline),
+    0 3px 0 var(--outline),
+    -3px 0 0 var(--outline),
+    3px 0 0 var(--outline),
+    0 0 10px var(--outline),
+    0 0 18px var(--outline);
 }
 
 .phrase-top {
@@ -155,7 +197,7 @@ body::-webkit-scrollbar {
   padding: 0.35rem 1.4rem 0.55rem;
   background: var(--panel);
   border: 2px solid var(--red);
-  border-radius: 999px;
+  border-radius: var(--round);
   box-shadow: 0 0 15px rgba(255, 255, 255, 0.45);
   color: var(--text);
   font-weight: bold;
@@ -175,7 +217,7 @@ body::-webkit-scrollbar {
 
 .clock-label {
   margin-left: 0.1em;
-  font-size: calc(clamp(1.1rem, 4.5vw, 1.6rem) * var(--font-scale));
+  font-size: max(13px, calc(clamp(1.1rem, 4.5vw, 1.6rem) * var(--font-scale)));
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -267,7 +309,7 @@ html.shovel * {
 .dancing-gif {
   position: absolute;
   object-fit: cover;
-  border-radius: 15px;
+  border-radius: var(--corner-panel);
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
@@ -323,7 +365,7 @@ html.shovel * {
   align-items: center;
   gap: 10px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--round);
   background: rgba(40, 0, 6, 0.75);
   border: 1px solid rgba(255, 210, 74, 0.5);
   color: #fff;
@@ -368,7 +410,7 @@ html.shovel * {
   gap: 2px;
   min-width: 150px;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: var(--corner-panel);
   border: 2px solid #ffd24a;
   background: linear-gradient(180deg, #5a0710, #2a0206);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
@@ -401,7 +443,7 @@ html.shovel * {
     column-gap: 10px;
     row-gap: 0;
     padding: 6px 14px;
-    border-radius: 14px;
+    border-radius: var(--corner);
     text-align: left;
   }
 
@@ -625,7 +667,7 @@ body.gallery-on .gallery {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 14px;
+  border-radius: var(--corner);
   transform: translateY(125%);
   transition: transform 0.26s cubic-bezier(0.34, 1.4, 0.64, 1);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7), 0 6px 14px rgba(0, 0, 0, 0.45);
@@ -682,7 +724,7 @@ body.gallery-on .gallery {
   right: -8px;
   min-width: 30px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--round);
   background: #fff;
   color: #7a0a10;
   font-family: var(--display-font);
@@ -807,7 +849,7 @@ body.gallery-on .gallery {
   gap: 0.4rem;
   min-height: var(--action-size);
   border: 2px solid var(--red);
-  border-radius: 999px;
+  border-radius: var(--round);
   background: var(--panel);
   color: #fff;
   font: bold 1.4rem 'Mountains of Christmas', sans-serif;
@@ -1074,7 +1116,7 @@ body.party-on .party-lights {
   background: rgba(10, 0, 0, 0.92);
   border: 2px solid var(--red);
   border-bottom: 0;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--corner-panel) var(--corner-panel) 0 0;
   box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.5);
   animation: dock-up 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
@@ -1091,7 +1133,7 @@ body.party-on .party-lights {
   z-index: -1;
   width: 100%;
   height: 100%;
-  border-radius: 16px 16px 0 0;
+  border-radius: calc(var(--corner-panel) - 2px) calc(var(--corner-panel) - 2px) 0 0;
 }
 
 .yt-art[hidden] {
@@ -1129,10 +1171,17 @@ body.party-on .party-lights {
 }
 
 /* Pixel art has no round corners */
-[data-holiday='ano-nuevo'] .yt-dock,
+[data-holiday='ano-nuevo'] {
+  --corner-picture: 0px;
+  --corner: 0px;
+  --corner-panel: 0px;
+}
+
 [data-holiday='ano-nuevo'] .yt-dock .yt-art,
 [data-holiday='ano-nuevo'] .yt-dock .icon-button,
-[data-holiday='ano-nuevo'] .yt-frame iframe {
+[data-holiday='ano-nuevo'] .page-button,
+[data-holiday='ano-nuevo'] .date-types span,
+[data-holiday='ano-nuevo'] .date-notice {
   border-radius: 0;
 }
 
@@ -1146,7 +1195,7 @@ body.party-on .party-lights {
 
 .yt-frame iframe {
   display: block;
-  border-radius: 10px;
+  border-radius: var(--corner);
 }
 
 .yt-info {
@@ -1173,6 +1222,28 @@ body.party-on .party-lights {
   font-weight: bold;
   font-size: 1.25rem;
   line-height: 1.15;
+}
+
+/* What happens with the music has to be read whole, not cut like a long title */
+.yt-dock .yt-title.yt-notice {
+  -webkit-line-clamp: 7;
+  padding-right: 0;
+  font: bold 0.9rem/1.25 system-ui, sans-serif;
+}
+
+/* Beside the video there is only room for two buttons; the video has its own to go back */
+@media (max-width: 385px) {
+  .yt-frame {
+    margin-right: 0.5rem;
+  }
+
+  .yt-controls #prev-song {
+    display: none;
+  }
+
+  .yt-controls #prev-song + .icon-button {
+    margin-left: 0;
+  }
 }
 
 .yt-artist {
@@ -1290,7 +1361,7 @@ body.player-open #main-container {
   z-index: 110;
   max-width: calc(100% - 2rem);
   padding: 0.6rem 1.2rem;
-  border-radius: 999px;
+  border-radius: var(--round);
   background: #fff;
   color: #111;
   font: bold 1.2rem 'Mountains of Christmas', sans-serif;
@@ -1373,13 +1444,6 @@ body.player-open #main-container {
   display: none;
 }
 
-/* On laptops the music player would cover the last line, so the text makes room for it */
-@media (max-height: 860px) and (min-aspect-ratio: 1/1) {
-  .themed body.player-open:not(.gallery-on) #countdown-container {
-    transform: scale(0.74);
-  }
-}
-
 /* The change from one holiday to another */
 .curtain {
   position: fixed;
@@ -1438,7 +1502,7 @@ body.player-open #main-container {
   z-index: 105;
   padding: 0.8rem 1.1rem;
   border: 2px solid var(--gold);
-  border-radius: 999px;
+  border-radius: var(--round);
   background: var(--panel);
   color: var(--gold);
   font: bold 1rem system-ui, sans-serif;
@@ -1448,6 +1512,11 @@ body.player-open #main-container {
 .back-to-sweater[hidden],
 body.gallery-on .back-to-sweater {
   display: none;
+}
+
+.back-to-sweater:hover,
+.back-to-sweater:active {
+  background: var(--chosen);
 }
 
 .back-to-sweater:focus-visible {
@@ -1746,16 +1815,144 @@ body.gallery-on .holiday-menu {
   display: none;
 }
 
-.holiday-menu-button {
-  width: 48px;
-  height: 48px;
-  padding: 0;
+/* The buttons over the scene, in the letters of the holiday */
+.page-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px;
   border: 2px solid var(--gold);
-  border-radius: 50%;
-  background: var(--panel);
-  font-size: 1.4rem;
-  line-height: 1;
-  cursor: pointer;
+  border-radius: var(--round);
+  background: var(--sheet);
+  color: #fff;
+  font: bold calc(1.05rem * var(--font-scale)) / 1.2 var(--display-font);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.page-button[hidden] {
+  display: none;
+}
+
+.page-button-icon {
+  display: inline-flex;
+}
+
+.page-button .icon {
+  margin-right: 8px;
+}
+
+.page-button:hover,
+.page-button[aria-expanded='true'] {
+  background: var(--chosen);
+}
+
+.page-button:active,
+.panel-button:active {
+  transform: scale(0.95);
+}
+
+.page-button:focus-visible,
+.panel-button:focus-visible,
+.holiday-action:focus-visible,
+.holiday-list a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* On phones the word goes under the sign, so both fit beside what hangs from the top */
+@media (max-width: 600px), (max-height: 500px) {
+  .page-button {
+    flex-direction: column;
+    width: 80px;
+    min-height: 54px;
+    padding: 5px 2px;
+    border-radius: var(--corner);
+    font: bold 0.8rem/1.2 system-ui, sans-serif;
+  }
+
+  .page-button .icon {
+    margin: 0 0 3px;
+  }
+}
+
+.icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.icon-a {
+  fill: var(--gold);
+}
+
+.icon-b {
+  fill: currentColor;
+}
+
+.icon-c {
+  fill: var(--sheet);
+}
+
+/* The buttons inside the menu, the form and the windows */
+.panel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--raised);
+  color: #fff;
+  font: bold 1rem system-ui, sans-serif;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.panel-button[hidden] {
+  display: none;
+}
+
+.panel-button .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.panel-button .icon + span {
+  margin-left: 10px;
+}
+
+.panel-button:hover {
+  border-color: var(--gold);
+  background: var(--chosen);
+}
+
+/* One per panel: what most people come to do */
+.panel-button-main {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.panel-button-main:hover {
+  border-color: #fff;
+  background: var(--gold);
+}
+
+.panel-button-main .icon-a {
+  fill: currentColor;
+}
+
+.panel-button:disabled {
+  border-style: dashed;
+  background: var(--sheet);
+  color: var(--muted);
+}
+
+.panel-button:disabled:active {
+  transform: none;
 }
 
 .holiday-list {
@@ -1765,8 +1962,8 @@ body.gallery-on .holiday-menu {
   padding: 8px;
   overflow-y: auto;
   border: 2px solid var(--gold);
-  border-radius: 16px;
-  background: rgba(10, 5, 20, 0.94);
+  border-radius: var(--corner-panel);
+  background: var(--sheet);
   font-family: system-ui, sans-serif;
 }
 
@@ -1786,7 +1983,7 @@ body.gallery-on .holiday-menu {
   justify-content: space-between;
   min-height: 46px;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner);
   color: #fff;
   font-size: 1rem;
   text-decoration: none;
@@ -1805,20 +2002,38 @@ body.gallery-on .holiday-menu {
 
 .holiday-action {
   flex: none;
-  width: 42px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--corner);
   background: none;
-  font-size: 1.1rem;
+  color: #fff;
   cursor: pointer;
 }
 
 .holiday-action:hover,
-.holiday-list a:hover,
+.holiday-list a:hover {
+  background: var(--raised);
+}
+
+.holiday-action:active,
+.holiday-list a:active,
 .holiday-list a[aria-current] {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--chosen);
+}
+
+.holiday-list a[aria-current] {
+  font-weight: bold;
+}
+
+.holiday-list .panel-button {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.holiday-list #add-date {
+  margin: 0 0 8px;
 }
 
 .holiday-days {
@@ -1826,31 +2041,6 @@ body.gallery-on .holiday-menu {
   color: var(--gold);
   font-weight: bold;
   white-space: nowrap;
-}
-
-#rehearse {
-  width: 100%;
-  min-height: 46px;
-  margin-top: 6px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--gold);
-  color: #1a0505;
-  font: bold 1rem system-ui, sans-serif;
-  cursor: pointer;
-}
-
-#add-date,
-.app-options button {
-  width: 100%;
-  min-height: 46px;
-  margin-top: 6px;
-  border: 2px solid var(--gold);
-  border-radius: 10px;
-  background: transparent;
-  color: #fff;
-  font: bold 1rem system-ui, sans-serif;
-  cursor: pointer;
 }
 
 .app-options p {
@@ -1863,27 +2053,20 @@ body.gallery-on .holiday-menu {
   display: none;
 }
 
-#add-date:focus-visible,
-.holiday-action:focus-visible,
-.app-options button:focus-visible,
-.holiday-menu-button:focus-visible,
-.holiday-list a:focus-visible,
-#rehearse:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-
 /* The personal dates */
 .date-notice {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
-  left: 72px;
+  left: 50%;
   z-index: 104;
-  max-width: calc(100vw - 180px);
+  width: max-content;
+  max-width: calc(100vw - 200px);
+  transform: translateX(-50%);
   margin: 0;
   padding: 13px 18px;
-  border-radius: 24px;
-  background: rgba(10, 5, 20, 0.94);
+  border-radius: var(--round);
+  border: 2px solid var(--gold);
+  background: var(--sheet);
   color: #fff;
   font: bold 1rem system-ui, sans-serif;
 }
@@ -1916,7 +2099,7 @@ body.gallery-on .holiday-menu {
   overflow-y: auto;
   /* What is chosen with the keyboard never ends up under the preview or the save bar */
   scroll-padding: 300px 0 96px;
-  background: #140c22;
+  background: var(--sheet);
   color: #fff;
   font: 1rem/1.4 system-ui, sans-serif;
 }
@@ -1936,36 +2119,18 @@ body.gallery-on .holiday-menu {
 
 .date-form h2 {
   margin: 0;
-  font-size: 1.4rem;
+  font: bold calc(1.6rem * var(--font-scale)) / 1.2 var(--display-font);
 }
 
-.date-form button {
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 12px;
-  background: #2d2140;
-  color: #fff;
-  font: bold 1rem system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.date-form button[hidden] {
-  display: none;
-}
-
-.date-form .date-close {
+.date-close {
   padding: 0;
 }
 
-.date-form .date-save {
+.date-save {
   margin-left: 12px;
-  background: #ffd23f;
-  color: #1c1030;
 }
 
-.date-form .date-remove {
+.date-remove {
   color: #ffb3bf;
 }
 
@@ -1974,7 +2139,7 @@ body.gallery-on .holiday-menu {
   top: 0;
   z-index: 1;
   padding-bottom: 10px;
-  background: #140c22;
+  background: var(--sheet);
 }
 
 .date-preview canvas {
@@ -1983,7 +2148,7 @@ body.gallery-on .holiday-menu {
   max-width: 480px;
   height: auto;
   margin: 0 auto;
-  border-radius: 14px;
+  border-radius: var(--corner);
 }
 
 .date-form fieldset {
@@ -2015,8 +2180,8 @@ body.gallery-on .holiday-menu {
 .date-types span {
   display: block;
   padding: 11px 16px;
-  border: 2px solid #46375f;
-  border-radius: 24px;
+  border: 2px solid var(--edge);
+  border-radius: var(--round);
   cursor: pointer;
 }
 
@@ -2032,9 +2197,9 @@ body.gallery-on .holiday-menu {
   width: 100%;
   min-height: 48px;
   padding: 8px 14px;
-  border: 2px solid #6b5a88;
-  border-radius: 12px;
-  background: #241838;
+  border: 2px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--raised);
   color: #fff;
   color-scheme: dark;
   font: 1.05rem system-ui, sans-serif;
@@ -2047,7 +2212,7 @@ body.gallery-on .holiday-menu {
 
 .date-line textarea::placeholder,
 .date-line input::placeholder {
-  color: #b3a6c8;
+  color: var(--muted);
 }
 
 .date-check {
@@ -2061,7 +2226,7 @@ body.gallery-on .holiday-menu {
   width: 24px;
   height: 24px;
   margin: 0 12px 0 0;
-  accent-color: #ffd23f;
+  accent-color: var(--gold);
 }
 
 .date-options {
@@ -2084,9 +2249,9 @@ body.gallery-on .holiday-menu {
   height: 100%;
   box-sizing: border-box;
   padding: 6px;
-  border: 2px solid #46375f;
-  border-radius: 14px;
-  background: #241838;
+  border: 2px solid var(--edge);
+  border-radius: var(--corner);
+  background: var(--raised);
   font-size: 0.9rem;
   text-align: center;
 }
@@ -2101,7 +2266,7 @@ body.gallery-on .holiday-menu {
 
 .date-scenes canvas {
   max-width: none;
-  border-radius: 8px;
+  border-radius: var(--corner-picture);
 }
 
 /* The real control is there for the keyboard and for screen readers */
@@ -2119,12 +2284,16 @@ body.gallery-on .holiday-menu {
 
 .date-types input:checked + span,
 .date-options input:checked + span {
-  border-color: #ffd23f;
+  border-color: var(--gold);
+  background: var(--chosen);
+  box-shadow: 0 0 0 1px var(--gold);
 }
 
-.date-types input:checked + span,
-.date-options input:checked + span {
-  background: #4a3568;
+.date-types input:hover + span,
+.date-options input:hover + span,
+.date-line input:hover,
+.date-line textarea:hover {
+  border-color: #fff;
 }
 
 .date-songs {
@@ -2138,8 +2307,8 @@ body.gallery-on .holiday-menu {
   align-items: center;
   margin-bottom: 8px;
   padding: 6px;
-  border-radius: 12px;
-  background: #241838;
+  border-radius: var(--corner);
+  background: var(--raised);
 }
 
 .date-songs img {
@@ -2147,7 +2316,7 @@ body.gallery-on .holiday-menu {
   width: 80px;
   height: 45px;
   margin-right: 12px;
-  border-radius: 6px;
+  border-radius: var(--corner-picture);
   object-fit: cover;
 }
 
@@ -2157,7 +2326,7 @@ body.gallery-on .holiday-menu {
   overflow-wrap: anywhere;
 }
 
-.date-form .date-songs button {
+.date-songs button {
   flex: none;
   margin-left: 8px;
   padding: 0;
@@ -2180,7 +2349,7 @@ body.gallery-on .holiday-menu {
 
 .date-hint {
   margin: 8px 0 0;
-  color: #cfc4e2;
+  color: var(--muted);
   font-size: 0.95rem;
 }
 
@@ -2189,7 +2358,7 @@ body.gallery-on .holiday-menu {
 .date-check input:focus-visible,
 .date-types input:focus-visible + span,
 .date-options input:focus-visible + span,
-.date-form button:focus-visible {
+.date-line textarea:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 2px;
 }
@@ -2202,7 +2371,7 @@ body.gallery-on .holiday-menu {
   align-items: center;
   justify-content: flex-end;
   padding: 12px 0 max(12px, env(safe-area-inset-bottom));
-  background: #140c22;
+  background: var(--sheet);
 }
 
 #date-error {
@@ -2234,40 +2403,17 @@ body.gallery-on .holiday-menu {
   top: max(12px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
   z-index: 103;
-  min-width: 48px;
-  height: 48px;
-  padding: 0 18px;
-  border: 2px solid var(--gold);
-  border-radius: 24px;
-  background: rgba(10, 5, 20, 0.86);
-  color: #fff;
-  font: bold 1.05rem system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.share-open[hidden] {
-  display: none;
-}
-
-.share-open:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-
-/* On phones the countdown needs the room: only the link sign, as the calendar button */
-@media (max-width: 600px) {
-  .share-open {
-    padding: 0;
-  }
-
-  .share-open-label {
-    display: none;
-  }
 }
 
 /* What waits for the day: under the share button */
 .surprise-open {
   top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .surprise-open {
+    top: calc(max(12px, env(safe-area-inset-top)) + 64px);
+  }
 }
 
 .surprise {
@@ -2289,7 +2435,7 @@ body.gallery-on .holiday-menu {
 
 .surprise-message {
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--corner);
   background: #fff4e0;
   color: #3a1c30;
   font-size: 1.3rem;
@@ -2306,7 +2452,7 @@ body.gallery-on .holiday-menu {
   display: flex;
   padding: 12px;
   overflow-y: auto;
-  background: rgba(10, 5, 20, 0.86);
+  background: rgba(0, 0, 0, 0.8);
   color: #fff;
   font: 1.05rem/1.4 system-ui, sans-serif;
   text-align: center;
@@ -2324,13 +2470,13 @@ body.gallery-on .holiday-menu {
   margin: auto;
   padding: 18px;
   border: 2px solid var(--gold);
-  border-radius: 20px;
-  background: #140c22;
+  border-radius: var(--corner-panel);
+  background: var(--sheet);
 }
 
 .share-card h2 {
   margin: 0 0 12px;
-  font-size: 1.4rem;
+  font: bold calc(1.6rem * var(--font-scale)) / 1.2 var(--display-font);
   overflow-wrap: anywhere;
 }
 
@@ -2347,7 +2493,7 @@ body.gallery-on .holiday-menu {
   width: 100%;
   max-width: min(420px, 58vh);
   margin: 0 auto;
-  border-radius: 12px;
+  border-radius: var(--corner);
   image-rendering: pixelated;
 }
 
@@ -2375,35 +2521,139 @@ body.gallery-on .holiday-menu {
   margin-top: 10px;
 }
 
-.share-buttons button {
-  min-height: 48px;
+.share-buttons .panel-button {
   margin: 6px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 12px;
-  background: #3a2a55;
-  color: #fff;
-  font: bold 1rem system-ui, sans-serif;
-  cursor: pointer;
 }
 
-.share-buttons button[hidden] {
-  display: none;
-}
+/* Phones on their side: the text on one part, the gift and the player on the right */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --bar-space: 12px;
+    --dock-space: 236px;
+  }
 
-.share-buttons button:disabled {
-  opacity: 0.6;
-}
+  .action-bar {
+    right: max(16px, env(safe-area-inset-right));
+    justify-content: flex-end;
+  }
 
-.share-buttons .surprise-main,
-.share-buttons #share-send {
-  background: #ffd23f;
-  color: #1c1030;
-}
+  .yt-dock {
+    top: 0;
+    right: 0;
+    left: auto;
+    flex-direction: column;
+    width: var(--dock-space);
+    padding: 8px 16px;
+    overflow: hidden;
+    transform: none;
+    border: 0;
+    border-left: 2px solid var(--gold);
+    border-radius: 0;
+    animation: none;
+  }
 
-.share-buttons button:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
+  .yt-art {
+    border-radius: 0;
+  }
+
+  .yt-frame {
+    margin: 0 0 6px;
+  }
+
+  .yt-info {
+    flex: 1;
+  }
+
+  .yt-title,
+  .themed .yt-title {
+    -webkit-line-clamp: 2;
+    font-size: 1rem;
+  }
+
+  .yt-artist {
+    display: none;
+  }
+
+  /* Never over the video */
+  .yt-dock .yt-close {
+    top: auto;
+    right: 14px;
+    bottom: 10px;
+  }
+
+  .yt-dock .yt-now,
+  .yt-dock .yt-title {
+    padding-right: 0;
+  }
+
+  body.player-open #main-container {
+    padding-right: calc(var(--dock-space) + 1rem);
+    padding-bottom: 12px;
+  }
+
+  body.player-open .holiday-object {
+    left: calc((100% - var(--dock-space)) / 2);
+  }
+
+  body.player-open .share-open {
+    right: calc(var(--dock-space) + 12px);
+  }
+
+  .phrase-bottom {
+    max-width: calc(100vw - 200px);
+  }
+
+  /* It would dangle behind the text */
+  .loose-thread {
+    display: none;
+  }
+
+  body.player-open .phrase-bottom {
+    max-width: calc(100vw - var(--dock-space) - 2rem);
+  }
+
+  /* The code on one side and what to do with it on the other */
+  #share-date .share-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-column-gap: 20px;
+    max-width: 680px;
+  }
+
+  #share-date .share-card > * {
+    grid-column: 2;
+  }
+
+  #share-date .share-card h2 {
+    align-self: end;
+  }
+
+  #share-date .share-code {
+    grid-row: 1 / 6;
+    grid-column: 1;
+    width: calc(100vh - 80px);
+    max-width: 48vw;
+  }
+
+  .date-form {
+    scroll-padding: 20px 0 80px;
+  }
+
+  .date-form header {
+    padding: 6px 0;
+  }
+
+  .date-form footer {
+    padding-top: 6px;
+  }
+
+  .date-columns {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    grid-gap: 20px;
+    align-items: start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

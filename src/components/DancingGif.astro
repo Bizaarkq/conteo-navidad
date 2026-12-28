@@ -329,7 +329,7 @@
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`);
-      resultHint.textContent = "¡Copiado! Pégalo en el grupo 📋";
+      resultHint.textContent = "¡Copiado! Pégalo en el grupo.";
     } catch {
       resultHint.textContent = "No se pudo copiar 😢";
     }

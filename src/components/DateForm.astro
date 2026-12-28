@@ -1,5 +1,6 @@
 ---
 // Adds or changes a personal date: a type, a name and a day are enough, and the pieces can be swapped.
+import Icon from "./Icon.astro";
 import { OPTIONS, TYPES } from "../events/options.js";
 import { MAX_MESSAGE, MAX_NAME } from "../lib/custom-dates.js";
 
@@ -15,7 +16,7 @@ const PIECES = [
   <form novalidate>
     <header>
       <h2 id="date-form-title">Agrega tu festividad</h2>
-      <button id="date-close" class="date-close" type="button" aria-label="Cerrar">✕</button>
+      <button id="date-close" class="panel-button date-close" type="button" aria-label="Cerrar"><Icon name="close" /></button>
     </header>
     <div class="date-columns">
       <div class="date-preview"><canvas id="date-preview" width="960" height="540" aria-hidden="true"></canvas></div>
@@ -38,7 +39,7 @@ const PIECES = [
         </label>
         <label class="date-check"><input name="yearly" type="checkbox" /><span>Se repite cada año</span></label>
         <label class="date-line">
-          <span>Mensaje sorpresa 💌 (opcional)</span>
+          <span>Mensaje sorpresa (opcional)</span>
           <textarea name="message" rows="2" maxlength={MAX_MESSAGE} placeholder="Se abre el día de la fiesta"></textarea>
         </label>
         {PIECES.map(({ kind, title }) => (
@@ -59,7 +60,7 @@ const PIECES = [
           <ul id="date-songs" class="date-songs"></ul>
           <div class="date-search">
             <label class="date-line"><input id="date-song" type="text" autocomplete="off" aria-label="Busca una canción o pega su enlace de YouTube" placeholder="Busca o pega un enlace" /></label>
-            <button id="date-add-song" type="button">Buscar</button>
+            <button id="date-add-song" class="panel-button" type="button">Buscar</button>
           </div>
           <p id="date-song-hint" class="date-hint" role="status"></p>
         </fieldset>
@@ -67,8 +68,8 @@ const PIECES = [
     </div>
     <footer>
       <p id="date-error" role="alert"></p>
-      <button id="date-remove" class="date-remove" type="button" hidden>Eliminar</button>
-      <button class="date-save" type="submit">Guardar</button>
+      <button id="date-remove" class="panel-button date-remove" type="button" hidden>Eliminar</button>
+      <button class="panel-button panel-button-main date-save" type="submit">Guardar</button>
     </footer>
   </form>
 </div>
@@ -77,6 +78,7 @@ const PIECES = [
   import { loadFont } from "../lib/current-holiday.js";
   import { MAX_SONGS, clean, newDate, removeDate, saveDate, toHoliday, typeOf } from "../lib/custom-dates.js";
   import { EDIT_DATE } from "../lib/events.js";
+  import { icon } from "../lib/icons.js";
   import { daysUntil, isOver, nextStart } from "../lib/holidays.js";
   import { readShared } from "../lib/youtube.js";
   import { canPlayPlaylist } from "../lib/youtube-player.js";
@@ -211,7 +213,8 @@ const PIECES = [
         text.textContent = item.song ? "Canción de YouTube" : "Playlist de YouTube";
         const drop = document.createElement("button");
         drop.type = "button";
-        drop.textContent = "✕";
+        drop.className = "panel-button";
+        drop.innerHTML = icon("close");
         drop.setAttribute("aria-label", "Quitar esta canción");
         drop.addEventListener("click", () => {
           date.songs = date.songs.filter((song: string) => song !== item.song);
@@ -248,8 +251,8 @@ const PIECES = [
     songButton.disabled = true;
     songHint.textContent = "Comprobando en YouTube…";
     const { status } = await detailsOf(item);
-    // The quick answer can refuse playlists that do play, so the player has the last word.
-    const playable = item.playlist && status >= 400 ? await canPlayPlaylist(item.playlist) : undefined;
+    // The quick answer can refuse playlists that do play and accepts those without songs: the player has the last word.
+    const playable = item.playlist ? await canPlayPlaylist(item.playlist) : undefined;
     songButton.disabled = false;
     // The form was closed or opened again meanwhile.
     if (target.id !== date.id) return false;
@@ -259,9 +262,12 @@ const PIECES = [
     if (item.playlist) date.playlist = item.playlist;
     else date.songs = [...date.songs, item.song];
     songField.value = "";
-    if (blocked) songHint.textContent = "Agregada, pero YouTube avisa que quizás no deje usarla aquí. Si no suena, pondremos la música del sitio.";
+    if (playable === false && status === 200) songHint.textContent = "Agregada, pero esa playlist no tiene canciones que se puedan usar aquí. Revisa en YouTube que no esté vacía. Mientras tanto, sonará la música del sitio.";
+    else if (blocked) songHint.textContent = "Agregada, pero YouTube avisa que quizás no deje usarla aquí. Si no suena, pondremos la música del sitio.";
     else if (playable === null) songHint.textContent = "Playlist agregada, pero YouTube no respondió: prueba que suene.";
-    else songHint.textContent = item.playlist ? "Playlist agregada ✅" : "Canción agregada ✅ Puedes buscar otra.";
+    else songHint.textContent = item.playlist ? "Playlist agregada." : "Canción agregada. Puedes buscar otra.";
+    // The new row may have pushed the notice out of sight.
+    songHint.scrollIntoView({ block: "nearest" });
     nameButton();
     showSongs();
     return true;

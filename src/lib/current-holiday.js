@@ -1,6 +1,7 @@
 import { asset } from "./asset.js";
 import { receive } from "./custom-dates.js";
 import { chooseHoliday, isOver, nextStart, requestedHoliday } from "./holidays.js";
+import { panelColors } from "./palette.js";
 import { objectSize } from "./theme-stage.js";
 
 // Shared by every component: the page shows one holiday, decided when it loads. Choosing another
@@ -47,7 +48,14 @@ export const loadFont = (font) => {
 const applyTheme = (theme) => {
   const { colors, font } = theme;
   document.querySelector('meta[name="theme-color"]').content = theme.background;
+  const panel = panelColors(colors);
   const properties = {
+    "--sheet": panel.sheet,
+    "--raised": panel.raised,
+    "--chosen": panel.chosen,
+    "--edge": panel.edge,
+    "--muted": panel.muted,
+    "--on-gold": panel.onAction,
     "--theme-background": theme.background,
     "--gold": colors.number,
     "--red": colors.numberShadow,
@@ -84,6 +92,8 @@ root.dataset.holiday = classic ? "navidad-clasica" : holiday.id;
 root.classList.toggle("themed", !classic);
 document.getElementById("tab-icon").href = asset(`assets/icons/${holiday.icon ?? holiday.id}-192.png`);
 document.title = `¿Cuánto falta para ${holiday.name}?`;
+const heading = document.getElementById("page-title");
+if (heading) heading.textContent = document.title;
 
 /** The theme of the holiday on screen, or `null` for the classic Christmas. */
 export const themeReady = loadTheme();
