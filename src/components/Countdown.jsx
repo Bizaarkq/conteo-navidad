@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepFitting } from "../lib/fit.js";
 import { getCountdown } from "../lib/countdown.js";
 import { holiday, holidayStart } from "../lib/current-holiday.js";
 import { HOLIDAY_ARRIVED, REHEARSAL } from "../lib/events.js";
@@ -26,6 +27,8 @@ export const Countdown = () => {
             window.removeEventListener(REHEARSAL, rehearse);
         };
     }, []);
+
+    useEffect(() => keepFitting(document.getElementById("countdown-container")), []);
 
     const rehearsing = rehearsal && now - rehearsal < REHEARSAL_PARTY_MS;
     const countdown = getCountdown(now, rehearsing ? rehearsal : holidayStart);

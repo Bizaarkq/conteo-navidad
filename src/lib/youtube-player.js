@@ -1,12 +1,17 @@
 // The YouTube player, loaded only when it is needed.
 let apiReady = null;
 
-/** Settles with the YT object of YouTube's iframe API. */
+/** Settles with the YT object of YouTube's iframe API; fails if it cannot be loaded, and can be tried again. */
 export const loadYouTube = () => {
-  apiReady ??= new Promise((resolve) => {
+  apiReady ??= new Promise((resolve, reject) => {
     window.onYouTubeIframeAPIReady = () => resolve(window.YT);
     const script = document.createElement("script");
     script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => {
+      apiReady = null;
+      script.remove();
+      reject(new Error("YouTube could not be loaded"));
+    };
     document.head.appendChild(script);
   });
   return apiReady;
@@ -37,7 +42,7 @@ export const canPlayPlaylist = async (list) => {
             onError: ({ target }) => resolve(target.getPlaylist()?.length > 0),
           },
         });
-      });
+      }, () => resolve(null));
     });
   } finally {
     player?.destroy?.();

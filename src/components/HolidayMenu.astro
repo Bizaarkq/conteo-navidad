@@ -1,22 +1,24 @@
 ---
+import Icon from "./Icon.astro";
 import InstallApp from "./InstallApp.astro";
 ---
 
 <div class="holiday-menu">
-  <button id="holiday-menu-button" class="holiday-menu-button" type="button" aria-expanded="false" aria-controls="holiday-list" aria-label="Ver las fiestas del año">📅</button>
+  <button id="holiday-menu-button" class="page-button" type="button" aria-expanded="false" aria-controls="holiday-list" aria-label="Fiestas del año"><Icon name="calendar" /><span>Fiestas</span></button>
   <div id="holiday-list" class="holiday-list" hidden>
+    <button id="add-date" class="panel-button panel-button-main" type="button"><Icon name="plus" /><span>Agrega tu festividad</span></button>
     <ul id="holiday-items"></ul>
-    <button id="add-date" type="button">Agrega tu festividad ➕</button>
-    <button id="rehearse" type="button">Adelantar el conteo ⏩</button>
     <InstallApp />
+    <button id="rehearse" class="panel-button" type="button">Adelantar el conteo</button>
   </div>
 </div>
 
 <p id="date-notice" class="date-notice" role="status" hidden></p>
 
-<a id="back-to-sweater" class="back-to-sweater" href="?fiesta=navidad&tejer" hidden>Volver al presente 🧶</a>
+<a id="back-to-sweater" class="back-to-sweater" href="?fiesta=navidad&tejer" hidden>Volver al presente</a>
 
 <script>
+  import { icon } from "../lib/icons.js";
   import { classic, holiday, received } from "../lib/current-holiday.js";
   import { removeDate } from "../lib/custom-dates.js";
   import { EDIT_DATE, REHEARSAL } from "../lib/events.js";
@@ -47,7 +49,7 @@ import InstallApp from "./InstallApp.astro";
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => (notice.hidden = true), NOTICE_MS);
   };
-  if (received) say(received.saved ? received.date.shared ? "Guardado en tus festividades 📅" : "Esta festividad es tuya: ya la tenías guardada 📅" : "Este navegador no pudo guardar la festividad.");
+  if (received) say(received.saved ? received.date.shared ? "Guardado en tus festividades." : "Esta festividad es tuya: ya la tenías guardada." : "Este navegador no pudo guardar la festividad.");
 
   const edit = (date: unknown) => {
     toggle(false);
@@ -58,18 +60,18 @@ import InstallApp from "./InstallApp.astro";
   const discard = ({ id, name }: any) => {
     if (doomed !== id) {
       doomed = id;
-      return say(`Toca 🗑️ otra vez para quitar ${name}.`);
+      return say(`Toca otra vez el mismo botón para quitar ${name}.`);
     }
     removeDate(id);
     if (id === holiday.id) return window.location.assign(window.location.pathname);
     fill();
     say("Quitada de tus festividades.");
   };
-  const action = (text: string, label: string, run: () => void) => {
+  const action = (sign: string, label: string, run: () => void) => {
     const control = document.createElement("button");
     control.type = "button";
     control.className = "holiday-action";
-    control.textContent = text;
+    control.innerHTML = icon(sign);
     control.setAttribute("aria-label", label);
     control.addEventListener("click", run);
     return control;
@@ -100,8 +102,8 @@ import InstallApp from "./InstallApp.astro";
           row.append(
             // Only who created it can change it; who received it can take it off the list.
             item.custom.shared
-              ? action("🗑️", `Quitar ${item.name}`, () => discard(item))
-              : action("✏️", `Cambiar ${item.name}`, () => edit(item.custom)),
+              ? action("trash", `Quitar ${item.name}`, () => discard(item))
+              : action("pencil", `Cambiar ${item.name}`, () => edit(item.custom)),
           );
         }
         return row;

@@ -1,8 +1,10 @@
 ---
+import Icon from "./Icon.astro";
+
 // Shares a personal date: a code to point a phone at, for example from the television, and its link.
 ---
 
-<button id="share-open" class="share-open" type="button" hidden><span class="share-open-label">Compartir </span>🔗</button>
+<button id="share-open" class="page-button share-open" type="button" hidden><Icon name="share" /><span>Compartir</span></button>
 
 <div id="share-date" class="share-date" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden>
   <div class="share-card">
@@ -11,8 +13,8 @@
     <p>Apunta la cámara de otro celular y se lleva este conteo.</p>
     <p id="share-status" class="share-status" role="status"></p>
     <div class="share-buttons">
-      <button id="share-send" type="button">Enviar enlace 🔗</button>
-      <button id="share-close" type="button">Cerrar</button>
+      <button id="share-send" class="panel-button panel-button-main" type="button">Enviar enlace</button>
+      <button id="share-close" class="panel-button" type="button">Cerrar</button>
     </div>
   </div>
 </div>

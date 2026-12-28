@@ -1,8 +1,10 @@
 ---
+import Icon from "./Icon.astro";
+
 // What waits for the day of a personal date: the candles of a birthday, and the message of who created it.
 ---
 
-<button id="surprise-open" class="share-open surprise-open" type="button" hidden><span id="surprise-open-label" class="share-open-label"></span><span id="surprise-open-icon"></span></button>
+<button id="surprise-open" class="page-button share-open surprise-open" type="button" hidden><span id="surprise-open-icon" class="page-button-icon"></span><span id="surprise-open-label"></span></button>
 
 <div id="surprise" class="share-date surprise" role="dialog" aria-modal="true" aria-labelledby="surprise-title" hidden>
   <div class="share-card surprise-card">
@@ -11,10 +13,10 @@
     <p id="surprise-message" class="surprise-message" hidden></p>
     <p id="surprise-status" role="status"></p>
     <div class="share-buttons">
-      <button id="surprise-blow" class="surprise-main" type="button" hidden>Soplar 🎤</button>
-      <button id="surprise-tap" type="button" hidden>Apagar una vela</button>
-      <button id="surprise-again" type="button" hidden>Encender otra vez</button>
-      <button id="surprise-close" type="button">Cerrar</button>
+      <button id="surprise-blow" class="panel-button panel-button-main" type="button" hidden><Icon name="microphone" /><span>Soplar</span></button>
+      <button id="surprise-tap" class="panel-button" type="button" hidden>Apagar una vela</button>
+      <button id="surprise-again" class="panel-button" type="button" hidden>Encender otra vez</button>
+      <button id="surprise-close" class="panel-button" type="button">Cerrar</button>
     </div>
   </div>
 </div>
@@ -24,6 +26,7 @@
   import { createBlowMeter, noisiness } from "../lib/blow.js";
   import { holiday, holidayStart, themeReady } from "../lib/current-holiday.js";
   import { HOLIDAY_ARRIVED } from "../lib/events.js";
+  import { icon } from "../lib/icons.js";
 
   const AFTER_THE_FLASH_MS = 3500;
   const FRAME_MS = 33;
@@ -51,10 +54,10 @@
   const isTheDay = () => Date.now() >= holidayStart.getTime();
 
   const nameOpener = () => {
-    const [icon, label] = arrived && hasCake ? ["🎂", "Soplar las velas"] : ["💌", "Mensaje sorpresa"];
-    byId("surprise-open-icon").textContent = icon;
-    byId("surprise-open-label").textContent = `${label} `;
-    opener.setAttribute("aria-label", label);
+    const [sign, label, name] = arrived && hasCake ? ["cake", "Velas", "Velas: soplar las del pastel"] : ["message", "Mensaje", "Mensaje sorpresa"];
+    byId("surprise-open-icon").innerHTML = icon(sign);
+    byId("surprise-open-label").textContent = label;
+    opener.setAttribute("aria-label", name);
     opener.hidden = !(custom && (custom.message || (arrived && hasCake)));
   };
 
@@ -63,7 +66,7 @@
     const mayRead = isTheDay() || !custom.shared;
     message.hidden = !mayRead;
     message.textContent = custom.message;
-    if (!mayRead) status.textContent = "También hay un mensaje: se abre el día de la fiesta 💌";
+    if (!mayRead) status.textContent = "También hay un mensaje: se abre el día de la fiesta.";
     else if (!isTheDay()) status.textContent = "Solo tú lo ves por ahora: a los demás se les abre ese día.";
   };
 
@@ -211,10 +214,10 @@
     if (arrived && hasCake) return void lightCandles();
     done.focus();
     if (arrived || !custom.shared) {
-      title.textContent = "Un mensaje para ti 💌";
+      title.textContent = "Un mensaje para ti";
       showMessage();
     } else {
-      title.textContent = "Hay un mensaje guardado 💌";
+      title.textContent = "Hay un mensaje guardado";
       status.textContent = `Se abre cuando llegue ${name}. ¡Vuelve ese día!`;
     }
   };

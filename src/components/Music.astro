@@ -21,8 +21,8 @@ const music = parseMusic(songsRaw);
       </button>
       <div class="yt-frame"><div id="yt-player"></div></div>
       <div class="yt-info">
-        <p class="yt-now">Sonando ahora</p>
-        <p id="yt-title" class="yt-title">Abriendo el regalo...</p>
+        <p id="yt-now" class="yt-now" role="status">Un momento</p>
+        <p id="yt-title" class="yt-title">Preparando la música</p>
         <p id="yt-artist" class="yt-artist"></p>
         <div class="yt-controls">
           <button id="prev-song" class="icon-button" type="button" aria-label="Canción anterior">
@@ -99,6 +99,7 @@ const music = parseMusic(songsRaw);
     const panel = document.getElementById("yt-panel")!;
     const toggle = document.getElementById("toggle-song")!;
     const title = document.getElementById("yt-title")!;
+    const now = document.getElementById("yt-now")!;
     const artist = document.getElementById("yt-artist")!;
     let player: any = null;
     let failures = 0;
@@ -139,7 +140,23 @@ const music = parseMusic(songsRaw);
       window.dispatchEvent(new CustomEvent(MUSIC_STATE, { detail: { playing } }));
     };
 
+    const say = (state: string, text: string) => {
+      now.textContent = state;
+      title.textContent = text;
+      artist.textContent = "";
+      title.classList.add("yt-notice");
+    };
+    // YouTube does not tell when it shows an advertisement: only that the song has not started.
+    const SONG_LATE_MS = 2500;
+    let lateTimer: number | undefined;
+    const expectSong = () => {
+      clearTimeout(lateTimer);
+      lateTimer = window.setTimeout(() => say("Ya casi", "Si sale un anuncio de YouTube, la música empieza después"), SONG_LATE_MS);
+    };
+
     const showNowPlaying = () => {
+      now.textContent = "Sonando ahora";
+      title.classList.remove("yt-notice");
       const data = player.getVideoData?.() ?? {};
       if (data.title) title.textContent = data.title;
       // Auto-generated music channels are named "<Artist> - Topic".
@@ -173,10 +190,16 @@ const music = parseMusic(songsRaw);
         ...source,
         playerVars: { autoplay: 1, playsinline: 1, rel: 0, ...source.playerVars },
         events: {
-          onReady: (event: any) =>
-            playlistMode ? startPlaylistAtRandom(event.target) : event.target.playVideo(),
+          onReady: (event: any) => {
+            expectSong();
+            if (playlistMode) startPlaylistAtRandom(event.target);
+            else event.target.playVideo();
+          },
           onStateChange: (event: any) => {
             const playing = event.data === YT.PlayerState.PLAYING;
+            if (event.data === YT.PlayerState.UNSTARTED) expectSong();
+            else if (event.data !== YT.PlayerState.BUFFERING) clearTimeout(lateTimer);
+            if (event.data === YT.PlayerState.PAUSED) now.textContent = "En pausa";
             if (playing) {
               failures = 0;
               showNowPlaying();
@@ -193,7 +216,8 @@ const music = parseMusic(songsRaw);
             else if (usingOwn) useSiteMusic();
             else {
               setPlaying(false);
-              title.textContent = "YouTube no deja reproducir esta música aquí";
+              clearTimeout(lateTimer);
+              say("Sin música", "YouTube no deja reproducir esta música aquí");
             }
           },
         },
@@ -203,9 +227,18 @@ const music = parseMusic(songsRaw);
     // YouTube is heavy: slow devices first finish showing the ball and the panel.
     const COMPACT_PLAYER_DELAY_MS = 1200;
     let playerTimer: number | undefined;
-    const startPlayer = () => {
-      if (player) player.playVideo?.();
-      else createPlayer();
+    let creating = false;
+    const startPlayer = async () => {
+      if (player) return player.playVideo?.();
+      if (creating) return;
+      creating = true;
+      say("Un momento", "Preparando la música");
+      try {
+        await createPlayer();
+      } catch {
+        say("Sin música", "No se pudo abrir YouTube. Revisa la conexión y toca reproducir");
+      }
+      creating = false;
     };
 
     const giftCentre = () => {
@@ -237,6 +270,7 @@ const music = parseMusic(songsRaw);
     // Closing the gift puts everything back inside: the music stops and only the countdown stays.
     document.getElementById("close-gift")!.addEventListener("click", () => {
       clearTimeout(playerTimer);
+      clearTimeout(lateTimer);
       player?.pauseVideo?.();
       setPlaying(false);
       panel.hidden = true;
@@ -247,7 +281,7 @@ const music = parseMusic(songsRaw);
     });
 
     toggle.addEventListener("click", () => {
-      if (!player) return;
+      if (!player) return void startPlayer();
       const YT = (window as any).YT;
       if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
       else player.playVideo();
