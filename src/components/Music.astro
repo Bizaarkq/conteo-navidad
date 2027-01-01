@@ -25,7 +25,7 @@ const music = parseMusic(songsRaw);
       <div class="yt-frame"><div id="yt-player"></div></div>
       <div class="yt-info">
         <p id="yt-now" class="yt-now" role="status">Un momento</p>
-        <p id="yt-title" class="yt-title">Preparando la música</p>
+        <p id="yt-title" class="yt-title">Ya viene la música</p>
         <p id="yt-artist" class="yt-artist"></p>
         <div class="yt-controls">
           <button id="prev-song" class="icon-button" type="button" aria-label="Canción anterior">
@@ -160,7 +160,7 @@ const music = parseMusic(songsRaw);
     let lateTimer: number | undefined;
     const expectSong = () => {
       clearTimeout(lateTimer);
-      lateTimer = window.setTimeout(() => say("Ya casi", "Si sale un anuncio de YouTube, la música empieza después"), SONG_LATE_MS);
+      lateTimer = window.setTimeout(() => say("Ya casi", "Puede salir un anuncio antes"), SONG_LATE_MS);
     };
 
     const showNowPlaying = () => {
@@ -309,6 +309,8 @@ const music = parseMusic(songsRaw);
             else event.target.playVideo();
           },
           onStateChange: (event: any) => {
+            // The playlist is known before the first song starts, for example during an advertisement.
+            showSongs();
             const playing = event.data === YT.PlayerState.PLAYING;
             if (event.data === YT.PlayerState.UNSTARTED) expectSong();
             else if (event.data !== YT.PlayerState.BUFFERING) clearTimeout(lateTimer);
@@ -334,7 +336,7 @@ const music = parseMusic(songsRaw);
             else {
               setPlaying(false);
               clearTimeout(lateTimer);
-              say("Sin música", "YouTube no deja reproducir esta música aquí");
+              say("Sin música", "YouTube no deja usarla aquí");
             }
           },
         },
@@ -349,11 +351,11 @@ const music = parseMusic(songsRaw);
       if (player) return player.playVideo?.();
       if (creating) return;
       creating = true;
-      say("Un momento", "Preparando la música");
+      say("Un momento", "Ya viene la música");
       try {
         await createPlayer();
       } catch {
-        say("Sin música", "No se pudo abrir YouTube. Revisa la conexión y toca reproducir");
+        say("Sin música", "YouTube no abre. Revisa la conexión");
       }
       creating = false;
     };

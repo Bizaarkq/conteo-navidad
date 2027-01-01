@@ -1227,7 +1227,7 @@ body.party-on .party-lights {
 /* What happens with the music has to be read whole, not cut like a long title */
 .yt-dock .yt-title.yt-notice {
   -webkit-line-clamp: 7;
-  padding-right: 0;
+  padding-right: 48px;
   font: bold 0.9rem/1.25 system-ui, sans-serif;
 }
 
@@ -1235,6 +1235,11 @@ body.party-on .party-lights {
 @media (max-width: 385px) {
   .yt-frame {
     margin-right: 0.5rem;
+  }
+
+  .yt-dock .yt-title.yt-notice {
+    padding-right: 44px;
+    font-size: 0.8rem;
   }
 
   .yt-controls #prev-song {
