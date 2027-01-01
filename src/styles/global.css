@@ -1265,6 +1265,112 @@ body.party-on .party-lights {
   margin-left: 0.4rem;
 }
 
+/* Under the button that puts the gift away */
+.yt-songs-button {
+  position: absolute;
+  top: 56px;
+  right: 6px;
+}
+
+.yt-songs-button svg {
+  transition: transform 0.2s ease;
+}
+
+.yt-songs-button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.yt-dock .yt-artist {
+  padding-right: 44px;
+}
+
+/* The songs to choose from, over the countdown and never over the video */
+.songs-panel {
+  position: fixed;
+  left: 50%;
+  bottom: calc(224px + env(safe-area-inset-bottom));
+  z-index: 101;
+  box-sizing: border-box;
+  width: min(100%, 560px);
+  max-height: min(440px, calc(100vh - 300px));
+  padding: 8px;
+  overflow-y: auto;
+  transform: translateX(-50%);
+  border: 2px solid var(--gold);
+  border-radius: var(--corner-panel) var(--corner-panel) 0 0;
+  background: var(--sheet);
+  color: #fff;
+  font-family: system-ui, sans-serif;
+}
+
+.songs-panel[hidden] {
+  display: none;
+}
+
+.songs-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.songs-empty {
+  margin: 0;
+  padding: 12px;
+}
+
+.songs-panel button {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+
+.songs-panel button:hover {
+  background: var(--raised);
+}
+
+.songs-panel button:active,
+.songs-panel button[aria-current] {
+  background: var(--chosen);
+}
+
+.songs-panel button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+
+.songs-panel button:disabled {
+  background: none;
+  color: var(--muted);
+}
+
+.song-name,
+.song-artist {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.song-name {
+  font-weight: bold;
+}
+
+.song-artist {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.songs-panel button[aria-current] .song-name {
+  color: var(--gold);
+}
+
 body.player-open #main-container {
   padding-bottom: calc(240px + env(safe-area-inset-bottom));
 }
@@ -2581,9 +2687,31 @@ body.gallery-on .holiday-menu {
     bottom: 10px;
   }
 
-  .yt-dock .yt-now,
-  .yt-dock .yt-title {
+  .yt-songs-button {
+    top: auto;
+    right: 14px;
+    bottom: 62px;
+  }
+
+  .songs-panel {
+    top: 0;
+    right: var(--dock-space);
+    bottom: 0;
+    left: auto;
+    width: min(360px, calc(100vw - var(--dock-space) - 104px));
+    max-height: none;
+    transform: none;
+    border-width: 0 0 0 2px;
+    border-radius: 0;
+  }
+
+  .yt-dock .yt-now {
     padding-right: 0;
+  }
+
+  .yt-dock .yt-title,
+  .yt-dock .yt-title.yt-notice {
+    padding-right: 48px;
   }
 
   body.player-open #main-container {

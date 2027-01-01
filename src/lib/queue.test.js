@@ -28,3 +28,14 @@ test("previous stays on the first song when there is no history", () => {
   assert.equal(queue.previous(), first);
   assert.equal(createSongQueue([]).next(), null);
 });
+
+test("a chosen song plays at once, and previous returns to the one before it", () => {
+  const queue = createSongQueue(["a", "b", "c"]);
+  const first = queue.next();
+  const chosen = ["a", "b", "c"].find((song) => song !== first);
+
+  assert.equal(queue.play(chosen), chosen);
+  assert.equal(queue.current, chosen);
+  assert.equal(queue.play(chosen), chosen);
+  assert.equal(queue.previous(), first);
+});
