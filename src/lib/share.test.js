@@ -32,3 +32,9 @@ test("getPunchline returns the same satirical line the share text uses", async (
   assert.equal(getPunchline({ days: 0, hours: 0, minutes: 0, seconds: 0, arrived: true }), "Ya puedes dejar de fingir que te cae bien tu cuñado.");
   assert.ok(buildShareText(at(14)).endsWith(getPunchline(at(14))));
 });
+
+test("in the last hour the message counts minutes, and then seconds", () => {
+  const left = { days: 0, hours: 0, minutes: 0, seconds: 30, arrived: false };
+  assert.match(buildShareText({ ...left, minutes: 12 }), /^Faltan 12 minutos para Navidad 🎅\n/);
+  assert.match(buildShareText(left), /^Faltan 30 segundos para Navidad 🎅\n/);
+});
