@@ -19,3 +19,21 @@ export const getCountdown = (now = new Date(), target = new Date(now.getFullYear
     arrived: false,
   };
 };
+
+const UNITS = [
+  { key: "days", one: "día", name: "días", short: "d" },
+  { key: "hours", one: "hora", name: "horas", short: "h" },
+  { key: "minutes", one: "minuto", name: "minutos", short: "m" },
+  { key: "seconds", one: "segundo", name: "segundos", short: "s" },
+];
+
+/** The biggest unit that is not zero is the big number (`hero`); the smaller ones go to the `clock`. */
+export const splitCountdown = (countdown) => {
+  const first = UNITS.findIndex(({ key }) => countdown[key] > 0);
+  const [big, ...rest] = UNITS.slice(first < 0 ? UNITS.length - 1 : first);
+  const value = countdown[big.key];
+  return {
+    hero: { value, label: value === 1 ? big.one : big.name },
+    clock: rest.map(({ key, name, short }) => ({ value: countdown[key], name, label: short })),
+  };
+};

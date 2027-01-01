@@ -1,3 +1,5 @@
+import { splitCountdown } from "./countdown.js";
+
 const PUNCHLINES = [
   { maxDays: 0, text: "El tío ya está calentando la garganta para el karaoke. 🎤" },
   { maxDays: 1, text: "Mañana es Navidad y tú sin regalos. Clásico. 🎁" },
@@ -7,9 +9,6 @@ const PUNCHLINES = [
   { maxDays: 100, text: "Es muy pronto, pero el súper ya puso el arbolito. 🎄" },
   { maxDays: Infinity, text: "Sí, ya estoy contando. No me juzgues. 💀" },
 ];
-
-const plural = (count, singular, pluralWord) =>
-  `${count === 1 ? "Falta" : "Faltan"} ${count} ${count === 1 ? singular : pluralWord}`;
 
 const CHRISTMAS_PUNCHLINE = "Ya puedes dejar de fingir que te cae bien tu cuñado.";
 
@@ -25,9 +24,6 @@ export const buildShareText = (countdown) => {
     return `¡Feliz Navidad! 🎄\n${CHRISTMAS_PUNCHLINE}`;
   }
 
-  const head =
-    countdown.days > 0
-      ? `${plural(countdown.days, "día", "días")} para Navidad`
-      : `${plural(countdown.hours, "hora", "horas")} para Navidad`;
-  return `${head} 🎅\n${getPunchline(countdown)}`;
+  const { hero } = splitCountdown(countdown);
+  return `${hero.value === 1 ? "Falta" : "Faltan"} ${hero.value} ${hero.label} para Navidad 🎅\n${getPunchline(countdown)}`;
 };
