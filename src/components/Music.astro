@@ -19,6 +19,9 @@ const music = parseMusic(songsRaw);
           <path d="M3 7h18v3H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7zM12 7c1.5-3 5-3.5 5-1.5S14 7 12 7z" />
         </svg>
       </button>
+      <button id="songs-button" class="icon-button yt-songs-button" type="button" aria-label="Ver las canciones" title="Ver las canciones" aria-expanded="false" aria-controls="songs-panel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+      </button>
       <div class="yt-frame"><div id="yt-player"></div></div>
       <div class="yt-info">
         <p id="yt-now" class="yt-now" role="status">Un momento</p>
@@ -38,6 +41,10 @@ const music = parseMusic(songsRaw);
         </div>
       </div>
     </div>
+    <div id="songs-panel" class="songs-panel" role="group" aria-label="Canciones" hidden>
+      <p id="songs-empty" class="songs-empty">Las canciones aparecen aquí cuando YouTube abra la playlist.</p>
+      <ul id="songs-list"></ul>
+    </div>
     <button id="gift-button" class="gift-button" type="button" aria-label="Sorpresa: abrir el regalo">
     <span class="gift-parts">
       <span class="gift-glow" aria-hidden="true"></span>
@@ -55,6 +62,7 @@ const music = parseMusic(songsRaw);
   import { burst } from "../lib/burst.js";
   import { GIFT_CLOSED, GIFT_OPENED, MUSIC_STATE } from "../lib/events.js";
   import { createSongQueue } from "../lib/queue.js";
+  import { createSongNames } from "../lib/song-names.js";
   import { createObject, paintGift, paintScene } from "../lib/theme-stage.js";
   import { pickRandom } from "../lib/youtube.js";
   import { loadYouTube } from "../lib/youtube-player.js";
@@ -78,6 +86,7 @@ const music = parseMusic(songsRaw);
       ({ songs, playlists } = siteMusic);
       playlistMode = playlists.length > 0;
       queue = createSongQueue(songs);
+      blocked.clear();
       player.destroy();
       return createPlayer();
     };
@@ -169,6 +178,109 @@ const music = parseMusic(songsRaw);
     const previousSong = () =>
       playlistMode ? player.previousVideo() : player.loadVideoById(queue.previous());
 
+    // The list of songs, to choose one instead of waiting for it.
+    const songsButton = document.getElementById("songs-button")!;
+    const songsPanel = document.getElementById("songs-panel")!;
+    const songsList = document.getElementById("songs-list")!;
+    const songsEmpty = document.getElementById("songs-empty")!;
+    const names = createSongNames();
+    // Songs that turned out not to play here.
+    const blocked = new Set<string>();
+    // A playlist comes in the order it will play, which YouTube shuffles.
+    const listedSongs = (): string[] => (playlistMode ? player?.getPlaylist?.() ?? [] : songs);
+    const currentSong = (): string | undefined =>
+      playlistMode ? player?.getPlaylist?.()?.[player.getPlaylistIndex()] : queue.current ?? undefined;
+
+    const playSong = (id: string) => {
+      if (playlistMode) return player.playVideoAt(player.getPlaylist().indexOf(id));
+      queue.play(id);
+      if (player?.loadVideoById) player.loadVideoById(id);
+      else startPlayer();
+    };
+
+    const showName = async (row: Element) => {
+      const button = row.firstElementChild as HTMLElement;
+      const name = await names.of(button.dataset.song!);
+      if (!name) return;
+      const [songName, songArtist] = button.children;
+      songName.textContent = name.title;
+      songArtist.textContent = name.artist;
+    };
+    // A playlist can have hundreds of songs: only the names on screen are asked for.
+    const onScreen = new IntersectionObserver(
+      (entries) => entries.filter((entry) => entry.isIntersecting).forEach(({ target }) => {
+        onScreen.unobserve(target);
+        showName(target);
+      }),
+      { root: songsPanel, rootMargin: "200px" },
+    );
+
+    let listed = "";
+    const showSongs = () => {
+      if (songsPanel.hidden) return;
+      const ids = listedSongs();
+      songsEmpty.hidden = ids.length > 0;
+      const isNew = ids.join() !== listed;
+      if (isNew) {
+        listed = ids.join();
+        onScreen.disconnect();
+        songsList.replaceChildren(
+          ...ids.map((id, i) => {
+            const row = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.song = id;
+            const songName = document.createElement("span");
+            songName.className = "song-name";
+            songName.textContent = `Canción ${i + 1}`;
+            const songArtist = document.createElement("span");
+            songArtist.className = "song-artist";
+            button.append(songName, songArtist);
+            button.addEventListener("click", () => {
+              playSong(id);
+              toggleSongs(false);
+            });
+            row.append(button);
+            onScreen.observe(row);
+            return row;
+          }),
+        );
+      }
+      const current = currentSong();
+      songsList.querySelectorAll("button").forEach((button) => {
+        const id = button.dataset.song!;
+        if (id === current) button.setAttribute("aria-current", "true");
+        else button.removeAttribute("aria-current");
+        if (!blocked.has(id)) return;
+        button.disabled = true;
+        button.lastElementChild!.textContent = "YouTube no deja usarla aquí";
+        onScreen.unobserve(button.parentElement!);
+      });
+      if (isNew) scrollToCurrent();
+    };
+
+    const scrollToCurrent = () => {
+      const current = songsList.querySelector("[aria-current]") as HTMLElement | null;
+      songsPanel.scrollTop = current ? current.offsetTop - songsPanel.clientHeight / 2 : 0;
+      return current;
+    };
+
+    const toggleSongs = (open: boolean) => {
+      if (open === !songsPanel.hidden) return;
+      songsPanel.hidden = !open;
+      const label = open ? "Ocultar las canciones" : "Ver las canciones";
+      songsButton.setAttribute("aria-expanded", String(open));
+      songsButton.setAttribute("aria-label", label);
+      songsButton.title = label;
+      if (!open) return songsButton.focus({ preventScroll: true });
+      showSongs();
+      scrollToCurrent()?.focus({ preventScroll: true });
+    };
+    songsButton.addEventListener("click", () => toggleSongs(songsPanel.hidden));
+    root.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") toggleSongs(false);
+    });
+
     const startPlaylistAtRandom = (target: any) => {
       target.setShuffle(true);
       target.setLoop(true);
@@ -181,7 +293,8 @@ const music = parseMusic(songsRaw);
       const YT: any = await loadYouTube();
       const source = playlistMode
         ? { playerVars: { listType: "playlist", list: pickRandom(playlists, null) } }
-        : { videoId: queue.next() };
+        // Somebody may have chosen one from the list before the player was ready.
+        : { videoId: queue.current ?? queue.next() };
 
       player = new YT.Player("yt-player", {
         // YouTube requires embedded players of at least 200x200 that stay visible.
@@ -203,6 +316,7 @@ const music = parseMusic(songsRaw);
             if (playing) {
               failures = 0;
               showNowPlaying();
+              showSongs();
             }
             // Buffering between songs is not a pause: keep the party going.
             if (event.data !== YT.PlayerState.BUFFERING) setPlaying(playing);
@@ -212,6 +326,9 @@ const music = parseMusic(songsRaw);
           // Removed or non-embeddable videos: skip them, but stop after trying the whole list.
           onError: () => {
             failures += 1;
+            const song = currentSong();
+            if (song) blocked.add(song);
+            showSongs();
             if (failures < songCount()) nextSong();
             else if (usingOwn) useSiteMusic();
             else {
@@ -273,6 +390,7 @@ const music = parseMusic(songsRaw);
       clearTimeout(lateTimer);
       player?.pauseVideo?.();
       setPlaying(false);
+      toggleSongs(false);
       panel.hidden = true;
       document.body.classList.remove("player-open");
       gift.hidden = false;

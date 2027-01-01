@@ -10,6 +10,12 @@ export const createSongQueue = (songs) => {
       queue.current = pickRandom(songs, queue.current);
       return queue.current;
     },
+    /** Plays a song somebody chose. */
+    play(song) {
+      if (queue.current && queue.current !== song) queue.history.push(queue.current);
+      queue.current = song;
+      return song;
+    },
     previous() {
       if (queue.history.length > 0) queue.current = queue.history.pop();
       return queue.current;
